@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class SessionProgressPill extends StatelessWidget {
@@ -16,12 +17,12 @@ class SessionProgressPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasVotes = ratedCount > 0;
-    final accent = hasVotes ? const Color(0xFFA3FF12) : const Color(0xFF00E5FF);
+    final accent = hasVotes ? AppColors.emeraldPop : AppColors.royalCobalt;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xCC0D1322),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: accent.withValues(alpha: 0.45),
@@ -46,7 +47,7 @@ class SessionProgressPill extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.9,
-              color: const Color(0xFFF5F7FF),
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -59,7 +60,7 @@ class ProjectVoteStatusBadge extends StatelessWidget {
   const ProjectVoteStatusBadge({
     super.key,
     required this.isRatedInSession,
-    this.accentColor = const Color(0xFF00E5FF),
+    this.accentColor = AppColors.royalCobalt,
   });
 
   final bool isRatedInSession;
@@ -68,7 +69,7 @@ class ProjectVoteStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badgeColor =
-        isRatedInSession ? const Color(0xFFA3FF12) : accentColor;
+        isRatedInSession ? AppColors.emeraldPop : accentColor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -131,10 +132,10 @@ class NextUnratedBoothBar extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
-            color: const Color(0xE60D1322),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0x7300E5FF),
+              color: AppColors.borderAccent,
               width: 1,
             ),
           ),
@@ -153,7 +154,7 @@ class NextUnratedBoothBar extends StatelessWidget {
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.9,
-                        color: const Color(0xFFA3FF12),
+                        color: AppColors.emeraldPop,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -164,7 +165,7 @@ class NextUnratedBoothBar extends StatelessWidget {
                       style: GoogleFonts.spaceGrotesk(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFFF5F7FF),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                   ],
@@ -174,8 +175,8 @@ class NextUnratedBoothBar extends StatelessWidget {
               ElevatedButton(
                 onPressed: onRateNext,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00E5FF),
-                  foregroundColor: const Color(0xFF070A12),
+                  backgroundColor: AppColors.royalCobalt,
+                  foregroundColor: AppColors.canvas,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -200,7 +201,7 @@ class NextUnratedBoothBar extends StatelessWidget {
                 icon: const Icon(
                   Icons.close,
                   size: 16,
-                  color: Color(0x99F5F7FF),
+                  color: AppColors.textSecondary,
                 ),
                 visualDensity: VisualDensity.compact,
               ),

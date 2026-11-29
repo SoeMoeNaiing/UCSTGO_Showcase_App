@@ -2,19 +2,25 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/providers/showcase_providers.dart';
-import 'feedback_controller.dart';
 import '../../core/controllers/kiosk_idle_controller.dart';
+import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/widgets/exhibition_stage.dart';
+import '../../core/widgets/vote_celebration_overlay.dart';
+import 'feedback_controller.dart';
 
-class _ColorfulReaction {
-  const _ColorfulReaction({
+// ──────────────────────────────────────────────────────────────
+// Reaction data
+// ──────────────────────────────────────────────────────────────
+class _Reaction {
+  const _Reaction({
     required this.id,
     required this.label,
     required this.subtitle,
@@ -29,12 +35,12 @@ class _ColorfulReaction {
   final String svg;
 }
 
-const List<_ColorfulReaction> _showReactions = [
-  _ColorfulReaction(
+const List<_Reaction> _reactions = [
+  _Reaction(
     id: 'loved_show',
     label: 'LOVED IT',
     subtitle: 'Amazing student builds',
-    accent: Color(0xFFFF4D6D),
+    accent: AppColors.coralAlert,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -45,11 +51,11 @@ const List<_ColorfulReaction> _showReactions = [
 </svg>
 ''',
   ),
-  _ColorfulReaction(
+  _Reaction(
     id: 'mind_blown',
     label: 'MIND BLOWN',
     subtitle: 'Creative tech & demos',
-    accent: Color(0xFFFFB703),
+    accent: AppColors.amberStar,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -62,11 +68,11 @@ const List<_ColorfulReaction> _showReactions = [
 </svg>
 ''',
   ),
-  _ColorfulReaction(
+  _Reaction(
     id: 'super_fun',
     label: 'GREAT VIBE',
     subtitle: 'Enjoyed visiting booths',
-    accent: Color(0xFF38BDF8),
+    accent: AppColors.electricCyan,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -77,11 +83,11 @@ const List<_ColorfulReaction> _showReactions = [
 </svg>
 ''',
   ),
-  _ColorfulReaction(
+  _Reaction(
     id: 'inspired',
     label: 'INSPIRED',
     subtitle: 'Learned something new',
-    accent: Color(0xFFA3E635),
+    accent: AppColors.emeraldPop,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -92,11 +98,11 @@ const List<_ColorfulReaction> _showReactions = [
 </svg>
 ''',
   ),
-  _ColorfulReaction(
+  _Reaction(
     id: 'curious',
     label: 'INTERESTING',
     subtitle: 'Want to see more details',
-    accent: Color(0xFFC084FC),
+    accent: AppColors.royalCobalt,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -108,11 +114,11 @@ const List<_ColorfulReaction> _showReactions = [
 </svg>
 ''',
   ),
-  _ColorfulReaction(
+  _Reaction(
     id: 'crowded_or_rough',
     label: 'COULD IMPROVE',
     subtitle: 'Demo or booth hiccups',
-    accent: Color(0xFFFB7185),
+    accent: AppColors.coralAlert,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <circle cx="24" cy="24" r="21" fill="#FFD43B"/>
@@ -126,6 +132,9 @@ const List<_ColorfulReaction> _showReactions = [
   ),
 ];
 
+// ──────────────────────────────────────────────────────────────
+// Feedback screen
+// ──────────────────────────────────────────────────────────────
 class FeedbackScreen extends ConsumerStatefulWidget {
   const FeedbackScreen({super.key});
 
@@ -148,9 +157,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   void _onControllerChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -164,6 +171,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   Future<void> _onSubmitPressed() async {
     _idle.ping();
+    await HapticFeedback.lightImpact();
     await _controller.submit(
       isMounted: () => mounted,
       onSaved: () async {
@@ -171,121 +179,132 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         try {
           await _showPostFeedbackDialog();
         } finally {
-          if (mounted) {
-            _idle.resume();
-          }
+          if (mounted) _idle.resume();
         }
       },
     );
+  }
+
+  void _onSelectReaction(String id) {
+    _idle.ping();
+    unawaited(HapticFeedback.selectionClick());
+    _controller.selectReaction(id);
+  }
+
+  void _goHome() {
+    ref.read(sessionRatedProjectsProvider.notifier).resetSession();
+    context.go('/');
   }
 
   Future<void> _showPostFeedbackDialog() async {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
+      barrierColor: AppColors.textPrimary.withValues(alpha: 0.4),
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF101726).withValues(alpha: 0.92),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColors.electricCyan.withValues(alpha: 0.45),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AppColors.borderSubtle),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.textPrimary.withValues(alpha: 0.08),
+                    blurRadius: 32,
+                    offset: const Offset(0, 14),
                   ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'FEEDBACK RECORDED',
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                        color: AppColors.acidLime,
-                      ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: 160,
+                    child: VoteCelebrationBurst(
+                      title: 'Feedback Saved',
+                      subtitle: 'Thanks for visiting the exhibition',
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Want to rate student projects now?',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Want to share which project stood out?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.5,
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'You can rate individual booths now or skip and head straight back to the landing screen.',
-                      style: TextStyle(fontSize: 13, color: Colors.white70),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              Navigator.of(dialogContext).pop();
-                              (() { ref.read(sessionRatedProjectsProvider.notifier).resetSession(); context.go('/'); })();
-                            },
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.25),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
+                  ),
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            _goHome();
+                          },
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(color: AppColors.borderSubtle),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Text(
-                              'SKIP & HOME',
-                              style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          ),
+                          child: const Text(
+                            'SKIP',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.0,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () {
-                              Navigator.of(dialogContext).pop();
-                              context.go('/rating');
-                            },
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.electricCyan,
-                              foregroundColor: AppColors.voidBlack,
-                              padding: const EdgeInsets.symmetric(vertical: 13),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: const Text(
-                              'RATE PROJECTS',
-                              style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            context.go('/rating');
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.royalCobalt,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.star_rounded, size: 16),
+                              SizedBox(width: 6),
+                              Text(
+                                'RATE PROJECTS',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -294,192 +313,642 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final selectedId = _controller.selectedReaction;
+    final hasSelection = selectedId != null;
+    final canSubmit = hasSelection && !_controller.submitting;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070A12),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => (() { ref.read(sessionRatedProjectsProvider.notifier).resetSession(); context.go('/'); })(),
-                  icon: const Icon(
-                    Icons.arrow_back_rounded,
-                    color: Colors.white,
+      backgroundColor: AppColors.canvas,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: Opacity(opacity: 0.55, child: ExhibitionStage()),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 900;
+                final horizontalPad = isWide ? 48.0 : AppSpacing.lg;
+
+                return SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPad,
+                    vertical: 14,
                   ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'VISITOR CHECK-IN // PROJECT SHOW',
-                  style: textTheme.labelLarge?.copyWith(
-                    fontFamily: 'monospace',
-                    color: AppColors.electricCyan,
-                    letterSpacing: 1.3,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'How is your visit to the Project Show?',
-              style: textTheme.headlineMedium?.copyWith(
-                color: Colors.white,
-                fontSize: 23,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'React to the student exhibition & booths, then optionally rate individual projects.',
-              style: textTheme.bodyMedium?.copyWith(color: Colors.white70),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: _showReactions.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: AppSpacing.sm,
-                crossAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 1.28,
-              ),
-              itemBuilder: (context, index) {
-                final item = _showReactions[index];
-                final selected = _controller.selectedReaction == item.id;
-                return GestureDetector(
-                  onTap: () {
-                    _idle.ping();
-                    _controller.selectReaction(item.id);
-                  },
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? item.accent.withValues(alpha: 0.16)
-                              : const Color(0xFF101726).withValues(alpha: 0.78),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: selected
-                                ? item.accent
-                                : Colors.white.withValues(alpha: 0.14),
-                            width: selected ? 1.8 : 1.0,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _BrandBar(onBack: _goHome)
+                          .animate()
+                          .fadeIn(duration: 400.ms)
+                          .slideY(begin: -0.1, end: 0),
+                      SizedBox(height: isWide ? 24 : 16),
+                      _HeroCopy(isWide: isWide)
+                          .animate()
+                          .fadeIn(delay: 80.ms, duration: 450.ms)
+                          .slideY(begin: 0.12, end: 0),
+                      SizedBox(height: isWide ? 16 : 12),
+                      _ReactionGrid(
+                        isWide: isWide,
+                        selectedId: selectedId,
+                        onSelect: _onSelectReaction,
+                      ),
+                      SizedBox(height: isWide ? 16 : 12),
+                      _NoteField(controller: _controller.noteController)
+                          .animate()
+                          .fadeIn(delay: 340.ms, duration: 450.ms),
+                      SizedBox(height: isWide ? 14 : 10),
+                      _SubmitButton(
+                        enabled: canSubmit,
+                        submitting: _controller.submitting,
+                        onPressed: _onSubmitPressed,
+                      )
+                          .animate()
+                          .fadeIn(delay: 420.ms, duration: 450.ms),
+                      if (_controller.statusMessage != null) ...[
+                        const SizedBox(height: 14),
+                        Center(
+                          child: Text(
+                            _controller.statusMessage!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: _controller.statusColor,
+                            ),
                           ),
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SvgPicture.string(item.svg, width: 42, height: 42)
-                                .animate(target: selected ? 1 : 0)
-                                .scaleXY(
-                                  begin: 1.0,
-                                  end: 1.18,
-                                  duration: 200.ms,
-                                  curve: Curves.easeOutBack,
-                                ),
-                            const SizedBox(height: 8),
-                            Text(
-                              item.label,
-                              style: textTheme.labelLarge?.copyWith(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                color: selected ? item.accent : Colors.white,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: Colors.white60,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                      ],
+                      SizedBox(height: isWide ? 16 : 12),
+                      const _Footer()
+                          .animate()
+                          .fadeIn(delay: 500.ms, duration: 450.ms),
+                    ],
                   ),
                 );
               },
             ),
-            const SizedBox(height: AppSpacing.lg),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: TextField(
-                  controller: _controller.noteController,
-                  maxLines: 3,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    hintText: 'Share a quick note about the show or booths...',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    filled: true,
-                    fillColor: const Color(0xFF101726).withValues(alpha: 0.78),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.14),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(
-                        color: AppColors.electricCyan,
-                      ),
-                    ),
-                  ),
-                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Brand bar
+// ──────────────────────────────────────────────────────────────
+class _BrandBar extends StatelessWidget {
+  const _BrandBar({required this.onBack});
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onBack,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                size: 18,
+                color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.electricCyan,
-                foregroundColor: AppColors.voidBlack,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              onPressed: (!_controller.submitting && _controller.selectedReaction != null)
-                  ? () => unawaited(_onSubmitPressed())
-                  : null,
-              child: Text(
-                _controller.submitting ? 'SAVING...' : 'SUBMIT FEEDBACK',
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-            if (_controller.statusMessage != null) ...[
-              const SizedBox(height: AppSpacing.md),
+          ),
+        ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                _controller.statusMessage!,
-                textAlign: TextAlign.center,
-                style: textTheme.labelLarge?.copyWith(
-                  fontFamily: 'monospace',
-                  color: _controller.statusColor,
+                'FEEDBACK',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.royalCobalt,
+                  letterSpacing: 1.6,
+                ),
+              ),
+              SizedBox(height: 1),
+              Text(
+                'STEP 01 OF 02',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                  letterSpacing: 1.4,
                 ),
               ),
             ],
-          ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.royalCobalt.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.royalCobalt.withValues(alpha: 0.3),
+            ),
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.bolt_rounded,
+                size: 12,
+                color: AppColors.royalCobalt,
+              ),
+              SizedBox(width: 4),
+              Text(
+                'UCSTGO',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.royalCobalt,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Hero copy
+// ──────────────────────────────────────────────────────────────
+class _HeroCopy extends StatelessWidget {
+  const _HeroCopy({required this.isWide});
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'How was the exhibition?',
+          style: TextStyle(
+            fontSize: isWide ? 34 : 26,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+            letterSpacing: -1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Tap a reaction below to share the vibe. It helps UCSTGO students know what landed.',
+          style: TextStyle(
+            fontSize: isWide ? 14 : 13,
+            height: 1.45,
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Reaction grid
+// ──────────────────────────────────────────────────────────────
+class _ReactionGrid extends StatelessWidget {
+  const _ReactionGrid({
+    required this.isWide,
+    required this.selectedId,
+    required this.onSelect,
+  });
+
+  final bool isWide;
+  final String? selectedId;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: _reactions.length,
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: isWide ? 200 : 175,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 1.35,
+      ),
+      itemBuilder: (context, index) {
+        final reaction = _reactions[index];
+        final selected = selectedId == reaction.id;
+        return _ReactionCard(
+          reaction: reaction,
+          selected: selected,
+          onTap: () => onSelect(reaction.id),
+        )
+            .animate()
+            .fadeIn(delay: (120 + index * 60).ms, duration: 400.ms)
+            .slideY(
+              begin: 0.2,
+              end: 0,
+              delay: (120 + index * 60).ms,
+              duration: 400.ms,
+              curve: Curves.easeOutCubic,
+            );
+      },
+    );
+  }
+}
+
+class _ReactionCard extends StatefulWidget {
+  const _ReactionCard({
+    required this.reaction,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _Reaction reaction;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_ReactionCard> createState() => _ReactionCardState();
+}
+
+class _ReactionCardState extends State<_ReactionCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.reaction;
+    final selected = widget.selected;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed
+            ? 0.96
+            : selected
+                ? 1.03
+                : 1.0,
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutBack,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected
+                ? r.accent.withValues(alpha: 0.1)
+                : AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? r.accent : AppColors.borderSubtle,
+              width: selected ? 2 : 1,
+            ),
+            boxShadow: [
+              if (selected)
+                BoxShadow(
+                  color: r.accent.withValues(alpha: 0.22),
+                  blurRadius: 22,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 6),
+                )
+              else
+                BoxShadow(
+                  color: AppColors.textPrimary.withValues(alpha: 0.03),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.string(
+                      r.svg,
+                      width: 38,
+                      height: 38,
+                    )
+                        .animate(target: selected ? 1 : 0)
+                        .scaleXY(
+                          begin: 1.0,
+                          end: 1.15,
+                          duration: 240.ms,
+                          curve: Curves.easeOutBack,
+                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      r.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: selected ? r.accent : AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      r.subtitle,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        height: 1.25,
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selected)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: r.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    ),
+                  )
+                      .animate()
+                      .scale(
+                        begin: const Offset(0.4, 0.4),
+                        duration: 220.ms,
+                        curve: Curves.easeOutBack,
+                      )
+                      .fadeIn(duration: 180.ms),
+                ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Note field
+// ──────────────────────────────────────────────────────────────
+class _NoteField extends StatelessWidget {
+  const _NoteField({required this.controller});
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderSubtle),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.03),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.edit_note_rounded,
+                size: 16,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'OPTIONAL NOTE',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: controller,
+            maxLines: 2,
+            minLines: 1,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.4,
+              color: AppColors.textPrimary,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Anything else you want to share with UCSTGO students?',
+              hintStyle: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceElevated,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.borderSubtle),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColors.royalCobalt,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Submit button
+// ──────────────────────────────────────────────────────────────
+class _SubmitButton extends StatelessWidget {
+  const _SubmitButton({
+    required this.enabled,
+    required this.submitting,
+    required this.onPressed,
+  });
+
+  final bool enabled;
+  final bool submitting;
+  final Future<void> Function() onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? () => unawaited(onPressed()) : null,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 240),
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 22),
+          decoration: BoxDecoration(
+            color: enabled ? AppColors.royalCobalt : AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: enabled
+                  ? AppColors.royalCobalt
+                  : AppColors.borderSubtle,
+            ),
+            boxShadow: [
+              if (enabled)
+                BoxShadow(
+                  color: AppColors.royalCobalt.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (submitting)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation(Colors.white),
+                  ),
+                )
+              else
+                Icon(
+                  enabled
+                      ? Icons.send_rounded
+                      : Icons.touch_app_rounded,
+                  size: 20,
+                  color: enabled
+                      ? Colors.white
+                      : AppColors.textSecondary,
+                ),
+              const SizedBox(width: 10),
+              Text(
+                submitting
+                    ? 'SUBMITTING…'
+                    : enabled
+                        ? 'SUBMIT FEEDBACK'
+                        : 'PICK A REACTION',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.2,
+                  color: enabled ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+              if (enabled && !submitting) ...[
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: Colors.white,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (!enabled || submitting) return button;
+
+    return button
+        .animate(onPlay: (c) => c.repeat(reverse: true))
+        .scaleXY(
+          begin: 1.0,
+          end: 1.015,
+          duration: 1800.ms,
+          curve: Curves.easeInOut,
+        );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Footer
+// ──────────────────────────────────────────────────────────────
+class _Footer extends StatelessWidget {
+  const _Footer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          height: 1,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppColors.borderSubtle.withValues(alpha: 0.0),
+                AppColors.borderSubtle,
+                AppColors.borderSubtle.withValues(alpha: 0.0),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'UCSTGO · COMPUTER UNIVERSITY · TAUNGOO',
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textSecondary,
+            letterSpacing: 1.6,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -92,7 +92,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070A12),
+      backgroundColor: AppColors.canvas,
       body: Stack(
         children: [
           // Layer 1: Continuous CS & Code stream
@@ -187,7 +187,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                   Text(
                     'Build Log & Standings',
                     style: textTheme.headlineMedium?.copyWith(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontSize: 24,
                     ),
                   ),
@@ -197,10 +197,10 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101726).withValues(alpha: 0.78),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.14),
+                        color: AppColors.borderSubtle,
                       ),
                     ),
                     child: Column(
@@ -223,7 +223,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                               style: textTheme.labelLarge?.copyWith(
                                 fontFamily: 'monospace',
                                 fontSize: 12,
-                                color: Colors.white70,
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             const Spacer(),
@@ -254,7 +254,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                                 'No ratings recorded yet.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white54,
+                                  color: AppColors.textSecondary,
                                 ),
                               );
                             }
@@ -283,7 +283,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 13,
-                                              color: Colors.white,
+                                              color: AppColors.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -305,7 +305,7 @@ class CsDoodleLandingScreen extends ConsumerWidget {
                                           style: const TextStyle(
                                             fontFamily: 'monospace',
                                             fontSize: 12,
-                                            color: Colors.white70,
+                                            color: AppColors.textSecondary,
                                           ),
                                         ),
                                       ],

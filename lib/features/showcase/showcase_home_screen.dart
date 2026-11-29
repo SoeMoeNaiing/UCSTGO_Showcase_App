@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../feedback/feedback_controller.dart';
 import '../../core/widgets/quick_feedback_modal.dart';
 import '../../core/services/cooldown_service.dart';
@@ -545,29 +546,28 @@ class _ShowcaseHomeScreenState extends ConsumerState<ShowcaseHomeScreen> {
                               onTriggerBackgroundSync: () => ref
                                   .read(sheetsSyncServiceProvider)
                                   .syncPending(),
-                              onShowToast: (message, {required bool isSuccess}) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(message),
-                                      behavior: SnackBarBehavior.floating,
-                                      duration: const Duration(
-                                        milliseconds: 1500,
+                              onShowToast:
+                                  (message, {required bool isSuccess}) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          content: Text(message),
+                                          behavior: SnackBarBehavior.floating,
+                                          duration: const Duration(
+                                            milliseconds: 1500,
+                                          ),
+                                        ),
+                                      );
+                                  },
+                              onSubmitFeedback:
+                                  ({required emotion, required note}) =>
+                                      controller.submitQuickFeedback(
+                                        sentiment: emotion.keyName,
+                                        note: note,
+                                        isMounted: () => context.mounted,
                                       ),
-                                    ),
-                                  );
-                              },
-                              onSubmitFeedback: ({
-                                required emotion,
-                                required note,
-                              }) =>
-                                  controller.submitQuickFeedback(
-                                    sentiment: emotion.keyName,
-                                    note: note,
-                                    isMounted: () => context.mounted,
-                                  ),
                             ).whenComplete(() {
                               controller.dispose();
                               idle.dispose();
@@ -844,7 +844,10 @@ class _CyberCodeGlowFooter extends StatelessWidget {
       children: [
         const _GlowingCodeGlyph(token: '<>', color: AppColors.electricCyan),
         const _GlowingCodeGlyph(token: '</>', color: AppColors.acidLime),
-        const _GlowingCodeGlyph(token: '{ feedback }', color: AppColors.solarGold),
+        const _GlowingCodeGlyph(
+          token: '{ feedback }',
+          color: AppColors.solarGold,
+        ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(

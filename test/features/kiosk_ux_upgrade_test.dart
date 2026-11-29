@@ -25,14 +25,15 @@ void main() {
                     onPingIdle: () {},
                     onShowToast: (_, {required bool isSuccess}) {},
                     onTriggerBackgroundSync: () async {},
-                    onSubmitFeedback: ({
-                      required KioskEmotion emotion,
-                      required String note,
-                    }) async {
-                      submittedEmotion = emotion;
-                      submittedNote = note;
-                      return true;
-                    },
+                    onSubmitFeedback:
+                        ({
+                          required KioskEmotion emotion,
+                          required String note,
+                        }) async {
+                          submittedEmotion = emotion;
+                          submittedNote = note;
+                          return true;
+                        },
                   );
                 },
                 child: const Text('OPEN FEEDBACK'),
@@ -48,6 +49,12 @@ void main() {
 
       expect(find.text('SUBMIT FEEDBACK'), findsOneWidget);
 
+      final emotionFinder = find.text(KioskEmotion.values.first.label);
+      if (emotionFinder.evaluate().isNotEmpty) {
+        await tester.tap(emotionFinder.first);
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+
       await tester.tap(find.text('SUBMIT FEEDBACK'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -58,27 +65,28 @@ void main() {
   });
 
   group('Rating momentum widgets', () {
-    testWidgets('SessionProgressPill and ProjectVoteStatusBadge reflect session state', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                SessionProgressPill(ratedCount: 2, totalCount: 8),
-                ProjectVoteStatusBadge(isRatedInSession: false),
-                ProjectVoteStatusBadge(isRatedInSession: true),
-              ],
+    testWidgets(
+      'SessionProgressPill and ProjectVoteStatusBadge reflect session state',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  SessionProgressPill(ratedCount: 2, totalCount: 8),
+                  ProjectVoteStatusBadge(isRatedInSession: false),
+                  ProjectVoteStatusBadge(isRatedInSession: true),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('YOUR SESSION: 2 / 8 RATED'), findsOneWidget);
-      expect(find.text('TAP TO RATE'), findsOneWidget);
-      expect(find.text('RATED THIS SESSION'), findsOneWidget);
-    });
+        expect(find.text('YOUR SESSION: 2 / 8 RATED'), findsOneWidget);
+        expect(find.text('TAP TO RATE'), findsOneWidget);
+        expect(find.text('RATED THIS SESSION'), findsOneWidget);
+      },
+    );
 
     testWidgets('NextUnratedBoothBar triggers onRateNext callback', (
       WidgetTester tester,

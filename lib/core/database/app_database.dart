@@ -120,42 +120,49 @@ class AppDatabase extends _$AppDatabase {
     bool pruneMissing = false,
   }) async {
     await transaction(() async {
+      final existingRows = await select(showcaseProjects).get();
+      final existingById = <String, ShowcaseProjectRow>{
+        for (final row in existingRows) row.projectId: row,
+      };
       final incomingIds = <String>{};
       for (final item in items) {
         if (item.projectId.present) {
           incomingIds.add(item.projectId.value);
         }
-        await into(showcaseProjects).insert(
-          item,
-          onConflict: DoUpdate(
-            (old) => ShowcaseProjectsCompanion(
-              title: item.title.present ? item.title : Value(old.title as String),
-              track: item.track.present ? item.track : Value(old.track as String),
-              summary: item.summary.present ? item.summary : Value(old.summary as String),
-              team: item.team.present ? item.team : Value(old.team as String),
-              booth: item.booth.present ? item.booth : Value(old.booth as String),
-              imageUrl: item.imageUrl.present
-                  ? item.imageUrl
-                  : Value(old.imageUrl as String?),
-              techStackJson: item.techStackJson.present
-                  ? item.techStackJson
-                  : Value(old.techStackJson as String),
-              accentHex: item.accentHex.present
-                  ? item.accentHex
-                  : Value(old.accentHex as String),
-              sortOrder: item.sortOrder.present
-                  ? item.sortOrder
-                  : Value(old.sortOrder as int),
-              approved: item.approved.present
-                  ? item.approved
-                  : Value(old.approved as bool),
-              updatedAt: item.updatedAt.present
-                  ? item.updatedAt
-                  : Value(old.updatedAt as DateTime),
-            ),
-            target: [showcaseProjects.projectId],
-          ),
-        );
+        final existing =
+            item.projectId.present ? existingById[item.projectId.value] : null;
+        if (existing == null) {
+          await into(showcaseProjects).insert(item);
+        } else {
+          final merged = item.copyWith(
+            id: Value(existing.id),
+            title: item.title.present ? item.title : Value(existing.title),
+            track: item.track.present ? item.track : Value(existing.track),
+            summary:
+                item.summary.present ? item.summary : Value(existing.summary),
+            team: item.team.present ? item.team : Value(existing.team),
+            booth: item.booth.present ? item.booth : Value(existing.booth),
+            imageUrl: item.imageUrl.present
+                ? item.imageUrl
+                : Value(existing.imageUrl),
+            techStackJson: item.techStackJson.present
+                ? item.techStackJson
+                : Value(existing.techStackJson),
+            accentHex: item.accentHex.present
+                ? item.accentHex
+                : Value(existing.accentHex),
+            sortOrder: item.sortOrder.present
+                ? item.sortOrder
+                : Value(existing.sortOrder),
+            approved: item.approved.present
+                ? item.approved
+                : Value(existing.approved),
+            updatedAt: item.updatedAt.present
+                ? item.updatedAt
+                : Value(existing.updatedAt),
+          );
+          await into(showcaseProjects).insertOnConflictUpdate(merged);
+        }
       }
 
       if (pruneMissing) {

@@ -1,30 +1,27 @@
-import 'dart:math';
 
 import 'dart:async';
-import 'dart:ui';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
+import 'package:ucstgo_showcase_flutter_app/core/widgets/vote_celebration_overlay.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/controllers/kiosk_idle_controller.dart';
-import 'rating_controller.dart';
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../core/widgets/rating_momentum_widgets.dart';
+import '../../core/widgets/exhibition_stage.dart';
 import '../../core/widgets/pop_modal.dart';
+import '../../core/widgets/rating_momentum_widgets.dart';
+import 'rating_controller.dart';
 
 const _svgStarFilled = '''
 <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-  <path d="M12 2.5l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.77l-5.95 3.18 1.14-6.68L2.35 9.55l6.7-.97L12 2.5z"/>
-</svg>
-''';
-
-const _svgStarOutline = '''
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
   <path d="M12 2.5l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.77l-5.95 3.18 1.14-6.68L2.35 9.55l6.7-.97L12 2.5z"/>
 </svg>
 ''';
@@ -40,7 +37,6 @@ class ProjectRatingScreen extends ConsumerStatefulWidget {
 class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
   late final RatingController _controller;
   late final KioskIdleController _idle;
-  int _refreshTick = 0;
   final ScrollController _scrollController = ScrollController();
   ShowcaseProject? _lastRatedProject;
   bool _showNextBoothBar = false;
@@ -59,9 +55,7 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
   }
 
   void _onControllerChanged() {
-    if (mounted) {
-      setState(() {});
-    }
+    if (mounted) setState(() {});
   }
 
   @override
@@ -85,10 +79,10 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
       );
     } finally {
       if (mounted) {
-        final ratedNow = ref.read(sessionRatedProjectsProvider).contains(project.id);
+        final ratedNow =
+            ref.read(sessionRatedProjectsProvider).contains(project.id);
         _idle.resume();
         setState(() {
-          _refreshTick++;
           if (ratedNow) {
             _lastRatedProject = project;
             _showNextBoothBar = true;
@@ -98,15 +92,17 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
     }
   }
 
-
-  ShowcaseProject? _findNextUnrated(List<ShowcaseProject> candidates, Set<String> ratedIds) {
+  ShowcaseProject? _findNextUnrated(
+    List<ShowcaseProject> candidates,
+    Set<String> ratedIds,
+  ) {
     for (final p in candidates) {
-      if (!ratedIds.contains(p.id)) {
-        return p;
-      }
+      if (!ratedIds.contains(p.id)) return p;
     }
     return null;
   }
+
+  void _goHome() => _idle.goHomeNow(context);
 
   @override
   Widget build(BuildContext context) {
@@ -123,184 +119,281 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
       ..shuffle(Random(shuffleSeed));
     final filtered = _controller.selectedTrack == 'ALL'
         ? sessionOrdered
-        : sessionOrdered.where((p) => p.track == _controller.selectedTrack).toList();
-    final textTheme = Theme.of(context).textTheme;
+        : sessionOrdered
+            .where((p) => p.track == _controller.selectedTrack)
+            .toList();
+    final isWide = MediaQuery.of(context).size.width >= 900;
 
-    return Stack(
-      children: [
-        Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) => _idle.ping(),
-      onPointerMove: (_) => _idle.ping(),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (_) {
-          _idle.ping();
-          return false;
-        },
-        child: Scaffold(
-          backgroundColor: const Color(0xFF070A12),
-          body: SafeArea(
-            child: FutureBuilder(
-              future: _controller.loadProjectScores(db),
-              builder: (context, snapshot) {
-                final scoresMap =
-                    snapshot.data ??
-                    const <String, ProjectScoreStat>{};
+    return Scaffold(
+      backgroundColor: AppColors.canvas,
+      body: Stack(
+        children: [
+          const Positioned.fill(
+            child: Opacity(opacity: 0.55, child: ExhibitionStage()),
+          ),
+          Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _idle.ping(),
+            onPointerMove: (_) => _idle.ping(),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) {
+                _idle.ping();
+                return false;
+              },
+              child: SafeArea(
+                child: FutureBuilder(
+                  future: _controller.loadProjectScores(db),
+                  builder: (context, snapshot) {
+                    final scoresMap =
+                        snapshot.data ?? const <String, ProjectScoreStat>{};
 
-                return ListView(
-                  key: const PageStorageKey<String>('rating_vertical_list'),
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () {
-                            _idle.goHomeNow(context);
-                          },
-                          icon: const Icon(
-                            Icons.arrow_back_rounded,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'STEP 02 // PROJECT RATINGS',
-                            style: textTheme.labelLarge?.copyWith(
-                              fontFamily: 'monospace',
-                              color: AppColors.electricCyan,
-                              letterSpacing: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    _ExpandableRatingLeaderboard(
-                      projects: allProjects,
-                      scoresById: scoresMap,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    Text(
-                      'Rate Student Projects',
-                      style: textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontSize: 22,
+                    return SingleChildScrollView(
+                      key: const PageStorageKey<String>('rating_scroll'),
+                      controller: _scrollController,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isWide ? 48 : AppSpacing.lg,
+                        vertical: 20,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Tap any project to cast a 1-5 star rating and rate as many booths as you like.',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    SizedBox(
-                      height: 36,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: tracks.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(width: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          final track = tracks[index];
-                          final selected = track == _controller.selectedTrack;
-                          return GestureDetector(
-                            onTap: () {
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _RatingBrandBar(onBack: _goHome),
+                          SizedBox(height: isWide ? 36 : 24),
+                          _HeroCopy(isWide: isWide),
+                          SizedBox(height: isWide ? 24 : 18),
+                          _ExpandableRatingLeaderboard(
+                            projects: allProjects,
+                            scoresById: scoresMap,
+                          ),
+                          SizedBox(height: isWide ? 24 : 18),
+                          _TrackFilterRow(
+                            tracks: tracks,
+                            selected: _controller.selectedTrack,
+                            onSelect: (t) {
                               _idle.ping();
-                              setState(() => _controller.selectTrack(track));
+                              setState(() => _controller.selectTrack(t));
                             },
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? AppColors.electricCyan.withValues(
-                                        alpha: 0.2,
-                                      )
-                                    : const Color(0xFF101726)
-                                          .withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: selected
-                                      ? AppColors.electricCyan
-                                      : Colors.white.withValues(alpha: 0.14),
-                                ),
-                              ),
-                              child: Text(
-                                track,
-                                style: TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: selected
-                                      ? AppColors.electricCyan
-                                      : Colors.white70,
-                                ),
-                              ),
+                          ),
+                          const SizedBox(height: 14),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: SessionProgressPill(
+                              ratedCount: ratedIds.length,
+                              totalCount: allProjects.length,
                             ),
-                          );
-                        },
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          for (var i = 0; i < filtered.length; i++) ...[
+                            _GlassProjectCard(
+                              project: filtered[i],
+                              stat: scoresMap[filtered[i].id],
+                              isRated: ratedIds.contains(filtered[i].id),
+                              onRate: () =>
+                                  unawaited(_openRatingModal(filtered[i])),
+                            ),
+                            if (i < filtered.length - 1)
+                              const SizedBox(height: AppSpacing.md),
+                          ],
+                          const SizedBox(height: 40),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: SessionProgressPill(
-                        ratedCount: ref.watch(sessionRatedProjectsProvider).length,
-                        totalCount: allProjects.length,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    for (var i = 0; i < filtered.length; i++) ...[
-                      _GlassProjectCard(
-                        project: filtered[i],
-                        stat: scoresMap[filtered[i].id],
-                        isRated: ratedIds.contains(filtered[i].id),
-                        onRate: () => unawaited(_openRatingModal(filtered[i])),
-                      ),
-                      if (i < filtered.length - 1)
-                        const SizedBox(height: AppSpacing.md),
-                    ],
-                  ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+          if (_showNextBoothBar && _lastRatedProject != null)
+            Builder(
+              builder: (context) {
+                final nextProject = _findNextUnrated(filtered, ratedIds);
+                final remaining =
+                    filtered.where((p) => !ratedIds.contains(p.id)).length;
+                if (nextProject == null) return const SizedBox.shrink();
+                return Positioned(
+                  left: AppSpacing.md,
+                  right: AppSpacing.md,
+                  bottom: MediaQuery.of(context).padding.bottom + AppSpacing.md,
+                  child: NextUnratedBoothBar(
+                    lastRatedTitle: _lastRatedProject!.title,
+                    remainingCount: remaining,
+                    nextProjectTitle: nextProject.title,
+                    onRateNext: () {
+                      setState(() => _showNextBoothBar = false);
+                      unawaited(_openRatingModal(nextProject));
+                    },
+                    onDismiss: () =>
+                        setState(() => _showNextBoothBar = false),
+                  ),
                 );
               },
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RatingBrandBar extends StatelessWidget {
+  const _RatingBrandBar({required this.onBack});
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onBack,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderSubtle),
+              ),
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                size: 18,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-        if (_showNextBoothBar && _lastRatedProject != null)
-          Builder(
-            builder: (context) {
-              final nextProject = _findNextUnrated(filtered, ratedIds);
-              final remaining = filtered.where((item) => !ratedIds.contains(item.id)).length;
-              if (nextProject == null) {
-                return const SizedBox.shrink();
-              }
-              return Positioned(
-                left: AppSpacing.md,
-                right: AppSpacing.md,
-                bottom: MediaQuery.of(context).padding.bottom + AppSpacing.md,
-                child: NextUnratedBoothBar(
-                  lastRatedTitle: _lastRatedProject!.title,
-                  remainingCount: remaining,
-                  nextProjectTitle: nextProject.title,
-                  onRateNext: () {
-                    setState(() => _showNextBoothBar = false);
-                    unawaited(_openRatingModal(nextProject));
-                  },
-                  onDismiss: () => setState(() => _showNextBoothBar = false),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'RATE PROJECTS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.royalCobalt,
+                  letterSpacing: 1.6,
                 ),
-              );
-            },
+              ),
+              SizedBox(height: 1),
+              Text(
+                'STEP 02 OF 02',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                  letterSpacing: 1.4,
+                ),
+              ),
+            ],
           ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: AppColors.royalCobalt.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.royalCobalt.withValues(alpha: 0.3),
+            ),
+          ),
+          child: const Text(
+            'UCSTGO',
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: AppColors.royalCobalt,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _HeroCopy extends StatelessWidget {
+  const _HeroCopy({required this.isWide});
+  final bool isWide;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Which project stood out?',
+          style: TextStyle(
+            fontSize: isWide ? 42 : 30,
+            height: 1.1,
+            fontWeight: FontWeight.w800,
+            color: AppColors.textPrimary,
+            letterSpacing: -1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Tap any project to give it 1-5 stars. Rate as many as you like.',
+          style: TextStyle(
+            fontSize: isWide ? 16 : 14,
+            height: 1.5,
+            color: AppColors.textSecondary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TrackFilterRow extends StatelessWidget {
+  const _TrackFilterRow({
+    required this.tracks,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<String> tracks;
+  final String selected;
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 38,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: tracks.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final t = tracks[i];
+          final isSel = t == selected;
+          return GestureDetector(
+            onTap: () => onSelect(t),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSel ? AppColors.royalCobalt : AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isSel ? AppColors.royalCobalt : AppColors.borderSubtle,
+                ),
+              ),
+              child: Text(
+                t,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: isSel ? Colors.white : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -331,113 +424,84 @@ class _ExpandableRatingLeaderboardState
         final sb = widget.scoresById[b.id];
         final avgA = sa?.avg ?? 0.0;
         final avgB = sb?.avg ?? 0.0;
-        if (avgB.compareTo(avgA) != 0) {
-          return avgB.compareTo(avgA);
-        }
+        if (avgB.compareTo(avgA) != 0) return avgB.compareTo(avgA);
         return (sb?.count ?? 0).compareTo(sa?.count ?? 0);
       });
+    final visible = _expanded ? sorted : sorted.take(3).toList();
 
-    final visibleRows = _expanded ? sorted : sorted.take(3).toList();
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: const Color(0xFF101726).withValues(alpha: 0.84),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.electricCyan.withValues(alpha: 0.35),
-            ),
-          ),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compactHeader = constraints.maxWidth < 360;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
                 children: [
-                  InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => setState(() => _expanded = !_expanded),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.electricCyan,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              compactHeader
-                                  ? 'LIVE STANDINGS'
-                                  : 'LIVE STANDINGS // LEADERBOARD',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.electricCyan,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _expanded
-                                ? 'COLLAPSE'
-                                : 'EXPAND (${sorted.length})',
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white70,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            _expanded
-                                ? Icons.keyboard_arrow_up_rounded
-                                : Icons.keyboard_arrow_down_rounded,
-                            color: Colors.white70,
-                            size: 18,
-                          ),
-                        ],
-                      ),
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    color: AppColors.solarGold,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'LIVE STANDINGS',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textSecondary,
+                      letterSpacing: 1.4,
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      children: [
-                        for (var idx = 0; idx < visibleRows.length; idx++) ...[
-                          _LeaderboardRankRow(
-                            rank: idx + 1,
-                            project: visibleRows[idx],
-                            stat: widget.scoresById[visibleRows[idx].id],
-                          ),
-                          if (idx < visibleRows.length - 1)
-                            const SizedBox(height: 8),
-                        ],
-                      ],
+                  const Spacer(),
+                  Text(
+                    _expanded ? 'COLLAPSE' : 'EXPAND (${sorted.length})',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textSecondary,
+                      letterSpacing: 0.8,
                     ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.textSecondary,
+                    size: 18,
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        ),
+          const SizedBox(height: 14),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: Column(
+              children: [
+                for (var i = 0; i < visible.length; i++) ...[
+                  _LeaderboardRankRow(
+                    rank: i + 1,
+                    project: visible[i],
+                    stat: widget.scoresById[visible[i].id],
+                  ),
+                  if (i < visible.length - 1) const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -454,104 +518,111 @@ class _LeaderboardRankRow extends StatelessWidget {
   final ShowcaseProject project;
   final ProjectScoreStat? stat;
 
+  Color _rankColor() {
+    switch (rank) {
+      case 1:
+        return AppColors.solarGold;
+      case 2:
+        return const Color(0xFF94A3B8);
+      case 3:
+        return const Color(0xFFB45309);
+      default:
+        return AppColors.textSecondary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasVotes = stat != null && stat!.count > 0;
-    final avgText = hasVotes ? stat!.avg.toStringAsFixed(1) : '0.0';
-    final countText = '${stat?.count ?? 0}';
+    final avgText = hasVotes ? stat!.avg.toStringAsFixed(1) : '--';
+    final rankColor = _rankColor();
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppColors.borderSubtle),
       ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final narrow = constraints.maxWidth < 330;
-          return Row(
+      child: Row(
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: rankColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '#$rank',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                color: rankColor,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  project.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  project.track,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 28,
-                child: Text(
-                  '#$rank',
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: rank == 1 ? AppColors.solarGold : project.accent,
-                  ),
+              const Icon(
+                Icons.star_rounded,
+                size: 14,
+                color: AppColors.solarGold,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                avgText,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      narrow
-                          ? '${project.track} • $countText votes'
-                          : project.track,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 10,
-                        color: Colors.white54,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.string(
-                      _svgStarFilled,
-                      width: 12,
-                      height: 12,
-                      colorFilter: ColorFilter.mode(
-                        hasVotes ? AppColors.solarGold : Colors.white38,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      narrow ? avgText : '$avgText ($countText)',
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
+              const SizedBox(width: 2),
+              Text(
+                '(${stat?.count ?? 0})',
+                style: const TextStyle(
+                  fontSize: 10,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -572,165 +643,207 @@ class _GlassProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final hasVotes = stat != null && stat!.count > 0;
+    final hasImage = project.imageUrl != null &&
+        project.imageUrl!.trim().startsWith('https://');
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(18),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: const Color(0xFF101726).withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: project.accent.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        project.track,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: project.accent,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ProjectVoteStatusBadge(
-                    isRatedInSession: isRated,
-                    accentColor: project.accent,
-                  ),
-                  const SizedBox(width: 8),
-                  SvgPicture.string(
-                    _svgStarFilled,
-                    width: 14,
-                    height: 14,
-                    colorFilter: const ColorFilter.mode(
-                      AppColors.solarGold,
-                      BlendMode.srcIn,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    hasVotes
-                        ? '${stat!.avg.toStringAsFixed(1)} (${stat!.count})'
-                        : '0.0 (0)',
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isRated
+              ? AppColors.emeraldPop.withValues(alpha: 0.4)
+              : AppColors.borderSubtle,
+          width: isRated ? 1.5 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasImage)
+            SizedBox(
+              height: 168,
+              width: double.infinity,
+              child: Image.network(
+                project.imageUrl!.trim(),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: AppColors.surfaceElevated,
+                  alignment: Alignment.center,
+                  child: Text(
+                    'IMAGE OFFLINE // ${project.booth.isNotEmpty ? project.booth : project.track}',
                     style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12,
-                      color: Colors.white70,
+                      fontSize: 10,
+                      color: AppColors.textSecondary,
+                      letterSpacing: 0.8,
                     ),
                   ),
-                ],
+                ),
               ),
-              if (project.imageUrl != null && project.imageUrl!.trim().startsWith('https://')) ...[
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    height: 148,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.14),
-                      ),
-                    ),
-                    child: Image.network(
-                      project.imageUrl!.trim(),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Center(
+            ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: project.accent.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                         child: Text(
-                          'IMAGE OFFLINE // ${project.booth.isNotEmpty ? project.booth : project.track}',
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
+                          project.track,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
                             fontSize: 10,
-                            color: Colors.white54,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            color: project.accent,
                           ),
                         ),
                       ),
                     ),
+                    const Spacer(),
+                    ProjectVoteStatusBadge(
+                      isRatedInSession: isRated,
+                      accentColor: project.accent,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  project.title,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                    color: AppColors.textPrimary,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  project.team,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  project.summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 16,
+                      color: AppColors.solarGold,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      hasVotes ? stat!.avg.toStringAsFixed(1) : '--',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '(${stat?.count ?? 0} votes)',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      height: 42,
+                      child: isRated
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.emeraldPop
+                                    .withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.emeraldPop
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 16,
+                                    color: AppColors.emeraldPop,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'RATED',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.0,
+                                      color: AppColors.emeraldPop,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : FilledButton.icon(
+                              onPressed: onRate,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.royalCobalt,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 18,
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              icon: const Icon(Icons.star_rounded, size: 16),
+                              label: const Text(
+                                'RATE',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 10),
-              Text(
-                project.title,
-                style: textTheme.titleLarge?.copyWith(
-                  color: Colors.white,
-                  fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                project.team,
-                style: const TextStyle(fontSize: 12, color: Colors.white54),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                project.summary,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Colors.white70,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: isRated
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : project.accent,
-                    foregroundColor: isRated
-                        ? Colors.white.withValues(alpha: 0.42)
-                        : AppColors.voidBlack,
-                    disabledBackgroundColor: Colors.white.withValues(alpha: 0.06),
-                    disabledForegroundColor: Colors.white.withValues(alpha: 0.42),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: isRated
-                          ? BorderSide(color: Colors.white.withValues(alpha: 0.16))
-                          : BorderSide.none,
-                    ),
-                  ),
-                  onPressed: isRated ? null : onRate,
-                  child: Text(
-                    isRated ? 'RATED' : 'RATE PROJECT',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.1,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -748,13 +861,20 @@ class _GlassRatingDialog extends ConsumerStatefulWidget {
 class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
   int _stars = 0;
   bool _submitting = false;
+  bool _celebrating = false;
   String? _statusLine;
   Color _statusColor = AppColors.acidLime;
+
+  String get _svgStarOutline => '''
+<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12 2.5l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.77l-5.95 3.18 1.14-6.68L2.35 9.55l6.7-.97L12 2.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+</svg>
+''';
 
   Future<void> _closeWithTransition({
     required VoidCallback onBeforeClose,
     Duration hold = const Duration(milliseconds: 220),
-  } ) async {
+  }) async {
     if (!mounted) {
       return;
     }
@@ -798,12 +918,17 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
         score: _stars,
       );
 
-      ref.read(sessionRatedProjectsProvider.notifier).markRated(widget.project.id);
+      ref
+          .read(sessionRatedProjectsProvider.notifier)
+          .markRated(widget.project.id);
       unawaited(ref.read(sheetsSyncServiceProvider).syncPending());
+      await HapticFeedback.mediumImpact();
 
       await _closeWithTransition(
+        hold: const Duration(milliseconds: 700),
         onBeforeClose: () {
           setState(() {
+            _celebrating = true;
             _statusColor = AppColors.acidLime;
             _statusLine = 'RATED $_stars/5';
           });
@@ -820,6 +945,16 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final project = widget.project;
+
+    if (_celebrating) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+        child: VoteCelebrationBurst(
+          title: 'Rated $_stars/5!',
+          subtitle: project.title,
+        ),
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -852,7 +987,10 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
             ),
             IconButton(
               onPressed: () => Navigator.of(context).pop(),
-              icon: const Icon(Icons.close_rounded, color: Colors.white70),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -861,18 +999,18 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
           project.title,
           style: textTheme.headlineMedium?.copyWith(
             fontSize: 21,
-            color: Colors.white,
+            color: AppColors.textPrimary,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           project.team,
-          style: const TextStyle(fontSize: 12, color: Colors.white60),
+          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 10),
         Text(
           project.summary,
-          style: const TextStyle(fontSize: 13, color: Colors.white70),
+          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -893,7 +1031,7 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
                             colorFilter: ColorFilter.mode(
                               s <= _stars
                                   ? AppColors.solarGold
-                                  : Colors.white38,
+                                  : AppColors.textSecondary,
                               BlendMode.srcIn,
                             ),
                           ),
@@ -911,8 +1049,8 @@ class _GlassRatingDialogState extends ConsumerState<_GlassRatingDialog> {
         const SizedBox(height: 16),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: project.accent,
-            foregroundColor: AppColors.voidBlack,
+            backgroundColor: AppColors.royalCobalt,
+            foregroundColor: AppColors.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),

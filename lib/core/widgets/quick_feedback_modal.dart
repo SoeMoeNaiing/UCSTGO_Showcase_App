@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+import 'package:ucstgo_showcase_flutter_app/core/widgets/vote_celebration_overlay.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -48,7 +51,7 @@ class QuickFeedbackModal extends ConsumerStatefulWidget {
     return showDialog<void>(
       context: context,
       barrierDismissible: true,
-      barrierColor: const Color(0xB3070A12),
+      barrierColor: AppColors.textPrimary.withValues(alpha: 0.36),
       builder: (_) => QuickFeedbackModal(
         onSubmitFeedback: onSubmitFeedback,
         onPauseIdle: onPauseIdle,
@@ -71,6 +74,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
   final Set<String> _selectedTags = <String>{};
   final TextEditingController _noteController = TextEditingController();
   bool _isSubmitting = false;
+  bool _celebrating = false;
   String? _inlineError;
 
   late final AnimationController _animController;
@@ -173,6 +177,10 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
     }
 
     unawaited(widget.onTriggerBackgroundSync());
+    await HapticFeedback.mediumImpact();
+    if (!mounted) return;
+    setState(() => _celebrating = true);
+    await Future<void>.delayed(const Duration(milliseconds: 650));
 
     if (goToRatingAfter) {
       await _closeWithTransition(
@@ -199,7 +207,21 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
 
   @override
   Widget build(BuildContext context) {
-    final activeAccent = _selectedEmotion?.accent ?? const Color(0xFF00E5FF);
+    if (_celebrating) {
+      return Dialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+          child: VoteCelebrationBurst(
+            title: 'Thank You!',
+            subtitle: 'Feedback saved locally',
+          ),
+        ),
+      );
+    }
+
+    final activeAccent = _selectedEmotion?.accent ?? AppColors.royalCobalt;
 
     return FadeTransition(
       opacity: _fadeAnim,
@@ -217,7 +239,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                 child: Container(
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    color: const Color(0xE60D1322),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: activeAccent.withValues(alpha: 0.45),
@@ -248,7 +270,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                               icon: const Icon(
                                 Icons.close,
                                 size: 18,
-                                color: Color(0xB3F5F7FF),
+                                color: AppColors.textSecondary,
                               ),
                               visualDensity: VisualDensity.compact,
                             ),
@@ -260,7 +282,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                           style: GoogleFonts.spaceGrotesk(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFFF5F7FF),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -289,7 +311,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 1.2,
-                            color: const Color(0x73F5F7FF),
+                            color: AppColors.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -308,13 +330,13 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                                 ),
                                 decoration: BoxDecoration(
                                   color: isTagged
-                                      ? const Color(0x2600E5FF)
-                                      : const Color(0x0AFFFFFF),
+                                      ? AppColors.royalCobalt.withValues(alpha: 0.12)
+                                      : AppColors.surfaceElevated,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: isTagged
-                                        ? const Color(0xFF00E5FF)
-                                        : const Color(0x24FFFFFF),
+                                        ? AppColors.royalCobalt
+                                        : AppColors.borderSubtle,
                                     width: 1,
                                   ),
                                 ),
@@ -324,8 +346,8 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: isTagged
-                                        ? const Color(0xFF00E5FF)
-                                        : const Color(0xB3F5F7FF),
+                                        ? AppColors.royalCobalt
+                                        : AppColors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -339,16 +361,16 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                           maxLines: 1,
                           style: GoogleFonts.inter(
                             fontSize: 14,
-                            color: const Color(0xFFF5F7FF),
+                            color: AppColors.textPrimary,
                           ),
                           decoration: InputDecoration(
                             hintText: 'Optional short note...',
                             hintStyle: GoogleFonts.inter(
                               fontSize: 13,
-                              color: const Color(0x66F5F7FF),
+                              color: AppColors.textSecondary,
                             ),
                             filled: true,
-                            fillColor: const Color(0xFF070A12),
+                            fillColor: AppColors.canvas,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 12,
@@ -356,7 +378,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: const BorderSide(
-                                color: Color(0x24FFFFFF),
+                                color: AppColors.borderSubtle,
                                 width: 1,
                               ),
                             ),
@@ -376,7 +398,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                             style: GoogleFonts.jetBrainsMono(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFFFFD60A),
+                              color: AppColors.amberStar,
                             ),
                           ),
                         ],
@@ -393,7 +415,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                                             goToRatingAfter: false,
                                           ),
                                   style: OutlinedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF070A12),
+                                    backgroundColor: AppColors.canvas,
                                     side: BorderSide(
                                       color: activeAccent.withValues(alpha: 0.6),
                                       width: 1,
@@ -408,7 +430,7 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.8,
-                                      color: const Color(0xFFF5F7FF),
+                                      color: AppColors.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -425,8 +447,8 @@ class _QuickFeedbackModalState extends ConsumerState<QuickFeedbackModal>
                                             goToRatingAfter: true,
                                           ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF00E5FF),
-                                    foregroundColor: const Color(0xFF070A12),
+                                    backgroundColor: AppColors.royalCobalt,
+                                    foregroundColor: AppColors.canvas,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
@@ -472,10 +494,10 @@ class _EmotionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor =
-        selected ? emotion.accent : const Color(0x24FFFFFF);
+        selected ? emotion.accent : AppColors.borderSubtle;
     final fillColor = selected
         ? emotion.accent.withValues(alpha: 0.16)
-        : const Color(0xFF070A12);
+        : AppColors.canvas;
 
     return InkWell(
       onTap: onTap,
@@ -524,8 +546,8 @@ class _EmotionChip extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: selected
-                      ? const Color(0xFFF5F7FF)
-                      : const Color(0xB3F5F7FF),
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
                 ),
               ),
             ],

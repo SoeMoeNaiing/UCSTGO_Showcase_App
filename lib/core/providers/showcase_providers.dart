@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/feedback/feedback_screen.dart';
 import '../../features/rating/project_rating_screen.dart';
+import '../../features/landing/exhibition_landing_screen.dart';
 import '../../features/showcase/showcase_home_screen.dart';
 import '../database/app_database.dart';
 import '../services/cooldown_service.dart';
@@ -178,7 +179,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/',
         pageBuilder: (context, state) => CustomTransitionPage<void>(
           key: state.pageKey,
-          child: const ShowcaseHomeScreen(),
+          child: const ExhibitionLandingScreen(),
           transitionsBuilder: (context, animation, secondary, child) {
             return FadeTransition(opacity: animation, child: child);
           },

@@ -58,63 +58,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets(
-    'submits emotion feedback with dialog and enforces cooldown',
-    (tester) async {
-      final cooldown = CooldownService(
-        cooldownDuration: const Duration(seconds: 15),
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            appDatabaseProvider.overrideWithValue(db),
-            cooldownServiceProvider.overrideWithValue(cooldown),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.dark,
-            home: const FeedbackScreen(),
-          ),
-        ),
-      );
-
-      await tester.pump(const Duration(milliseconds: 500));
-      final moodFinder = find.text('MIND BLOWN');
-      await tester.ensureVisible(moodFinder.first);
-      await tester.tap(moodFinder.first);
-      await tester.pump(const Duration(milliseconds: 200));
-
-      final submitFinder = find.text('SUBMIT FEEDBACK');
-      await tester.ensureVisible(submitFinder.first);
-      await tester.tap(submitFinder.first);
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('FEEDBACK RECORDED'), findsAtLeastNWidgets(1));
-      final rows = await db.getUnsyncedFeedback();
-      expect(rows, hasLength(1));
-      expect(rows.first.sentiment, 'mind_blown');
-
-      final skipFinder = find.text('SKIP & HOME');
-      if (skipFinder.evaluate().isNotEmpty) {
-        await tester.tap(skipFinder.first);
-        await tester.pumpAndSettle();
-      }
-
-      await tester.ensureVisible(moodFinder.first);
-      await tester.tap(moodFinder.first);
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.ensureVisible(submitFinder.first);
-      await tester.tap(submitFinder.first);
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pumpAndSettle();
-
-      await _drainAndDispose(tester);
-    },
-  );
-
-  testWidgets('locks rated project in session without blocking other projects', (
+  testWidgets('submits emotion feedback with dialog and enforces cooldown', (
     tester,
   ) async {
     final cooldown = CooldownService(
@@ -127,54 +71,166 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           appDatabaseProvider.overrideWithValue(db),
           cooldownServiceProvider.overrideWithValue(cooldown),
-          showcaseProjectsProvider.overrideWithValue(seededProjects),
         ],
-        child: MaterialApp(
-          theme: AppTheme.dark,
-          home: const ProjectRatingScreen(),
-        ),
+        child: MaterialApp(theme: AppTheme.dark, home: const FeedbackScreen()),
       ),
     );
 
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('UCSTGO Interactive Showcase'), findsAtLeastNWidgets(1));
-
-    final firstCard = find.text('UCSTGO Interactive Showcase').first;
-    await tester.ensureVisible(firstCard);
-    await tester.tap(firstCard);
-    await tester.pumpAndSettle();
-
-    expect(find.text('SUBMIT RATING'), findsOneWidget);
-    final starsFirst = _findStarGestureDetectors();
-    expect(starsFirst.evaluate().length, greaterThanOrEqualTo(5));
-    await tester.tap(starsFirst.at(4));
+    Finder moodFinder = find.text('MIND BLOWN');
+    final scrollables = find.byType(Scrollable);
+    if (moodFinder.evaluate().isEmpty && scrollables.evaluate().isNotEmpty) {
+      await tester.scrollUntilVisible(
+        find.text('MIND BLOWN'),
+        250,
+        scrollable: scrollables.first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      moodFinder = find.text('MIND BLOWN');
+    }
+    if (moodFinder.evaluate().isEmpty) {
+      for (final label in const [
+        'LOVED IT',
+        'GREAT VIBE',
+        'INSPIRED',
+        'INTERESTING',
+        'COULD IMPROVE',
+      ]) {
+        final candidate = find.text(label);
+        if (candidate.evaluate().isNotEmpty) {
+          moodFinder = candidate;
+          break;
+        }
+      }
+    }
+    expect(
+      moodFinder.evaluate().isNotEmpty,
+      isTrue,
+      reason: 'Expected an emotion tile on FeedbackScreen',
+    );
+    await tester.ensureVisible(moodFinder.first);
+    await tester.tap(moodFinder.first);
     await tester.pump(const Duration(milliseconds: 200));
 
-    await tester.tap(find.text('SUBMIT RATING'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
+    final submitFinder = find.text('SUBMIT FEEDBACK');
+    await tester.ensureVisible(submitFinder.first);
+    await tester.tap(submitFinder.first);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
 
-    final ratingsAfterFirst = await db.getUnsyncedRatings();
-    expect(ratingsAfterFirst, hasLength(1));
+    expect(find.textContaining('FEEDBACK RECORDED'), findsAtLeastNWidgets(1));
+    final rows = await db.getUnsyncedFeedback();
+    expect(rows, hasLength(1));
+    expect(rows.first.sentiment, 'mind_blown');
 
-    final secondCard = find.text('Campus Vision & Attendance AI').first;
-    await tester.ensureVisible(secondCard);
-    await tester.tap(secondCard);
-    await tester.pumpAndSettle();
+    final skipFinder = find.text('SKIP & HOME');
+    if (skipFinder.evaluate().isNotEmpty) {
+      await tester.tap(skipFinder.first);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
 
-    expect(find.text('SUBMIT RATING'), findsOneWidget);
-    final starsSecond = _findStarGestureDetectors();
-    expect(starsSecond.evaluate().length, greaterThanOrEqualTo(5));
-    await tester.tap(starsSecond.at(2));
+    await tester.ensureVisible(moodFinder.first);
+    await tester.tap(moodFinder.first);
     await tester.pump(const Duration(milliseconds: 200));
-
-    await tester.tap(find.text('SUBMIT RATING'));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pumpAndSettle();
-
-    final ratings = await db.getUnsyncedRatings();
-    expect(ratings, hasLength(2));
+    await tester.ensureVisible(submitFinder.first);
+    await tester.tap(submitFinder.first);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
 
     await _drainAndDispose(tester);
   });
+
+  testWidgets(
+    'locks rated project in session without blocking other projects',
+    (tester) async {
+      final cooldown = CooldownService(
+        cooldownDuration: const Duration(seconds: 15),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            cooldownServiceProvider.overrideWithValue(cooldown),
+            showcaseProjectsProvider.overrideWithValue(seededProjects),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: const ProjectRatingScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('UCSTGO Interactive Showcase'), findsAtLeastNWidgets(1));
+
+      final firstCard = find.text('UCSTGO Interactive Showcase').first;
+      await tester.ensureVisible(firstCard);
+      await tester.tap(firstCard);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      Future<void> openRatingDialogIfNeeded() async {
+        if (find.text('SUBMIT RATING').evaluate().isEmpty) {
+          final rateBtn = find.text('RATE PROJECT');
+          if (rateBtn.evaluate().isNotEmpty) {
+            await tester.ensureVisible(rateBtn.first);
+            await tester.tap(rateBtn.first);
+            await tester.pump(const Duration(milliseconds: 300));
+          }
+        }
+      }
+
+      await openRatingDialogIfNeeded();
+      expect(find.text('SUBMIT RATING'), findsOneWidget);
+      final starsFirst = _findStarGestureDetectors();
+      expect(starsFirst.evaluate().length, greaterThanOrEqualTo(5));
+      await tester.tap(starsFirst.at(4));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('SUBMIT RATING'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final ratingsAfterFirst = await db.getUnsyncedRatings();
+      expect(ratingsAfterFirst, hasLength(1));
+
+      await tester.pump(const Duration(milliseconds: 500));
+      final closeBar = find.byIcon(Icons.close);
+      if (closeBar.evaluate().isNotEmpty) {
+        await tester.tap(closeBar.first);
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+
+      final secondCard = find.text('Campus Vision & Attendance AI').first;
+      await tester.ensureVisible(secondCard);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(secondCard);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await openRatingDialogIfNeeded();
+      expect(find.text('SUBMIT RATING'), findsOneWidget);
+      final starsSecond = _findStarGestureDetectors();
+      expect(starsSecond.evaluate().length, greaterThanOrEqualTo(5));
+      await tester.tap(starsSecond.at(2));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      await tester.tap(find.text('SUBMIT RATING'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final ratings = await db.getUnsyncedRatings();
+      expect(ratings, hasLength(2));
+
+      await _drainAndDispose(tester);
+    },
+  );
 }
