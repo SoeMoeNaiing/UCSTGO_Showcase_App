@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:ucstgo_showcase_flutter_app/core/widgets/vote_celebration_overlay.dart';
 import 'package:uuid/uuid.dart';
 
@@ -669,7 +668,7 @@ class _GlassProjectCard extends StatelessWidget {
               child: Image.network(
                 project.imageUrl!.trim(),
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
+                errorBuilder: (_, _, _) => Container(
                   color: AppColors.surfaceElevated,
                   alignment: Alignment.center,
                   child: Text(

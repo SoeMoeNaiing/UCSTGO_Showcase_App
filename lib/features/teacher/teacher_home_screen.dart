@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
 const String _kUcstLogoUrl =
@@ -158,7 +157,7 @@ class _BrandBar extends StatelessWidget {
               width: 34,
               height: 34,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const SizedBox(
+              errorBuilder: (_, _, _) => const SizedBox(
                 width: 34,
                 height: 34,
                 child: Icon(

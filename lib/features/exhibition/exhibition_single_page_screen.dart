@@ -13,8 +13,10 @@ import '../feedback/feedback_controller.dart';
 import 'feedback_counts_store.dart';
 
 /// How long the THANK YOU celebration stays on screen.
-/// Bump this if you want visitors to enjoy it a bit longer.
-const Duration kCelebrationDuration = Duration(milliseconds: 2800);
+const Duration kCelebrationDuration = Duration(milliseconds: 3800);
+
+/// Same reaction cannot be submitted twice within this window.
+const Duration kSameReactionCooldown = Duration(seconds: 8);
 
 const String _kUcstLogoUrl =
     'https://upload.wikimedia.org/wikipedia/en/5/5d/Logo_ucst.png';
@@ -91,6 +93,48 @@ const List<_Reaction> _reactions = [
 '''),
 ];
 
+// ──────────────────────────────────────────────────────────────
+// Fully transparent container — no BackdropFilter, no blur.
+// Background (ExhibitionStage) shows through clearly.
+// ──────────────────────────────────────────────────────────────
+class _TransBox extends StatelessWidget {
+  const _TransBox({
+    required this.child,
+    this.padding,
+    this.borderRadius = 20,
+    this.alpha = 0.08,
+    this.borderAlpha = 0.28,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+  final double borderRadius;
+  final double alpha;
+  final double borderAlpha;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: alpha),
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(
+          color: AppColors.borderSubtle.withValues(alpha: borderAlpha),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.textPrimary.withValues(alpha: 0.04),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+}
+
 class ExhibitionSinglePageScreen extends ConsumerStatefulWidget {
   const ExhibitionSinglePageScreen({super.key});
   @override
@@ -101,21 +145,47 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
   String? _celebratingId;
   bool _busy = false;
 
+  String? _cooldownId;
+  Timer? _cooldownTimer;
+  final Map<String, DateTime> _lastSubmitAt = {};
+
   late final FeedbackController _controller = FeedbackController(ref);
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
+  void _showCooldownHint(String id) {
+    HapticFeedback.heavyImpact();
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownId = id);
+    _cooldownTimer = Timer(const Duration(milliseconds: 1700), () {
+      if (mounted) setState(() => _cooldownId = null);
+    });
+  }
+
   Future<void> _onEmotionTap(String id) async {
     if (_busy) return;
+
+    // Rate-limit: same reaction once every `kSameReactionCooldown`.
+    final last = _lastSubmitAt[id];
+    if (last != null) {
+      final remaining = kSameReactionCooldown - DateTime.now().difference(last);
+      if (remaining > Duration.zero) {
+        _showCooldownHint(id);
+        return;
+      }
+    }
+
     HapticFeedback.mediumImpact();
     setState(() {
       _busy = true;
       _celebratingId = id;
     });
+    _lastSubmitAt[id] = DateTime.now();
 
     _controller.selectReaction(id);
     final start = DateTime.now();
@@ -195,6 +265,19 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
               ),
             ),
           ),
+          if (_cooldownId != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 48,
+              child: Center(
+                child: _CooldownPill(
+                  reaction: _reactions.firstWhere(
+                    (r) => r.id == _cooldownId,
+                  ),
+                ),
+              ),
+            ),
           const Positioned(
             right: 14,
             bottom: 10,
@@ -207,95 +290,138 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Bigger brand box
+// Cooldown hint pill
+// ──────────────────────────────────────────────────────────────
+class _CooldownPill extends StatelessWidget {
+  const _CooldownPill({required this.reaction});
+  final _Reaction reaction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+      decoration: BoxDecoration(
+        color: reaction.accent.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: reaction.accent.withValues(alpha: 0.55),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.timer_outlined,
+            size: 16,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Just sent ${reaction.label} — please wait a moment',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    )
+        .animate()
+        .fadeIn(duration: 180.ms)
+        .slideY(begin: 0.4, end: 0, curve: Curves.easeOutBack)
+        .scaleXY(begin: 0.9, end: 1.0, curve: Curves.easeOutBack);
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Bigger, transparent brand bar
 // ──────────────────────────────────────────────────────────────
 class _BrandBar extends StatelessWidget {
   const _BrandBar();
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.05),
-            blurRadius: 22,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return _TransBox(
+      alpha: 0.10,
+      borderAlpha: 0.30,
+      borderRadius: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderSubtle),
+              color: AppColors.surfaceElevated.withValues(alpha: 0.35),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.borderSubtle.withValues(alpha: 0.4),
+              ),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               child: Image.network(
                 _kUcstLogoUrl,
-                width: 52,
-                height: 52,
+                width: 76,
+                height: 76,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const SizedBox(
-                  width: 52,
-                  height: 52,
+                errorBuilder: (_, _, _) => const SizedBox(
+                  width: 76,
+                  height: 76,
                   child: Icon(
                     Icons.school_rounded,
                     color: AppColors.royalCobalt,
-                    size: 30,
+                    size: 44,
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 20),
           const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'University of Computer Studies',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
                   color: AppColors.textPrimary,
-                  letterSpacing: -0.3,
+                  letterSpacing: -0.6,
                 ),
               ),
-              SizedBox(height: 2),
+              SizedBox(height: 4),
               Text(
                 'TAUNGOO  ·  UCSTGO',
                 style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
                   color: AppColors.textSecondary,
-                  letterSpacing: 1.8,
+                  letterSpacing: 2.0,
                 ),
               ),
             ],
           ),
           const Spacer(),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.emeraldPop.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.emeraldPop.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: AppColors.emeraldPop.withValues(alpha: 0.4),
+                color: AppColors.emeraldPop.withValues(alpha: 0.55),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 8,
-                  height: 8,
+                  width: 10,
+                  height: 10,
                   decoration: const BoxDecoration(
                     color: AppColors.emeraldPop,
                     shape: BoxShape.circle,
@@ -308,14 +434,14 @@ class _BrandBar extends StatelessWidget {
                       duration: 1200.ms,
                       curve: Curves.easeInOut,
                     ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 const Text(
                   'SHOWCASE LIVE',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
                     color: AppColors.emeraldPop,
-                    letterSpacing: 1.4,
+                    letterSpacing: 1.6,
                   ),
                 ),
               ],
@@ -338,21 +464,21 @@ class _SloganStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: AppColors.royalCobalt.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.royalCobalt.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(
-              color: AppColors.royalCobalt.withValues(alpha: 0.35),
+              color: AppColors.royalCobalt.withValues(alpha: 0.45),
             ),
           ),
           child: const Text(
             'PROJECT SHOW 2025',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w800,
               color: AppColors.royalCobalt,
-              letterSpacing: 1.4,
+              letterSpacing: 1.5,
             ),
           ),
         ),
@@ -363,7 +489,7 @@ class _SloganStrip extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
               letterSpacing: -0.2,
@@ -376,7 +502,7 @@ class _SloganStrip extends StatelessWidget {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Emoji box (always animating + celebration overlay inside)
+// Emoji box (transparent, no blur)
 // ──────────────────────────────────────────────────────────────
 class _EmojiBox extends StatelessWidget {
   const _EmojiBox({
@@ -394,20 +520,10 @@ class _EmojiBox extends StatelessWidget {
         ? _reactions.firstWhere((r) => r.id == celebratingId)
         : null;
 
-    return Container(
+    return _TransBox(
+      alpha: 0.06,
+      borderAlpha: 0.28,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: Stack(
         children: [
           Opacity(
@@ -486,21 +602,21 @@ class _EmojiTileState extends State<_EmojiTile> {
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.enabled ? widget.onTap : null,
       child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1.0,
+        scale: _pressed ? 0.93 : 1.0,
         duration: const Duration(milliseconds: 140),
         curve: Curves.easeOut,
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceElevated,
+            color: AppColors.surfaceElevated.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: r.accent.withValues(alpha: 0.4),
+              color: r.accent.withValues(alpha: 0.55),
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: r.accent.withValues(alpha: 0.08),
-                blurRadius: 12,
+                color: r.accent.withValues(alpha: 0.10),
+                blurRadius: 14,
                 offset: const Offset(0, 4),
               ),
             ],
@@ -508,22 +624,20 @@ class _EmojiTileState extends State<_EmojiTile> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SvgPicture.string(
-                r.svg,
-                width: 64,
-                height: 64,
-              )
+              SvgPicture.string(r.svg, width: 64, height: 64)
                   .animate(onPlay: (c) => c.repeat(reverse: true))
                   .moveY(
                     begin: -4,
                     end: 4,
-                    duration: Duration(milliseconds: 1700 + widget.index * 150),
+                    duration:
+                        Duration(milliseconds: 1700 + widget.index * 150),
                     curve: Curves.easeInOut,
                   )
                   .scaleXY(
                     begin: 1.0,
                     end: 1.04,
-                    duration: Duration(milliseconds: 2000 + widget.index * 100),
+                    duration:
+                        Duration(milliseconds: 2000 + widget.index * 100),
                     curve: Curves.easeInOut,
                   ),
               const SizedBox(height: 8),
@@ -545,7 +659,7 @@ class _EmojiTileState extends State<_EmojiTile> {
 }
 
 // ──────────────────────────────────────────────────────────────
-// In-place celebration (replaces thank-you modal)
+// Celebration overlay (transparent, longer, more particles)
 // ──────────────────────────────────────────────────────────────
 class _CelebrationOverlay extends StatefulWidget {
   const _CelebrationOverlay({required this.reaction});
@@ -559,7 +673,7 @@ class _CelebrationOverlayState extends State<_CelebrationOverlay>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ringCtrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1200),
+    duration: const Duration(milliseconds: 1400),
   )..forward();
 
   @override
@@ -574,30 +688,40 @@ class _CelebrationOverlayState extends State<_CelebrationOverlay>
     return IgnorePointer(
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: accent.withValues(alpha: 0.5), width: 2),
+          border: Border.all(color: accent.withValues(alpha: 0.70), width: 2),
+          gradient: RadialGradient(
+            radius: 0.95,
+            colors: [
+              accent.withValues(alpha: 0.32),
+              AppColors.surface.withValues(alpha: 0.55),
+            ],
+            stops: const [0.0, 0.72],
+          ),
           boxShadow: [
             BoxShadow(
-              color: accent.withValues(alpha: 0.45),
-              blurRadius: 40,
-              spreadRadius: 4,
+              color: accent.withValues(alpha: 0.55),
+              blurRadius: 48,
+              spreadRadius: 6,
             ),
           ],
         ),
         child: Stack(
           alignment: Alignment.center,
           children: [
-            AnimatedBuilder(
-              animation: _ringCtrl,
-              builder: (ctx, _) => CustomPaint(
-                size: const Size(500, 500),
-                painter: _RingPainter(
-                  progress: _ringCtrl.value,
-                  color: accent,
+            LayoutBuilder(
+              builder: (ctx, c) => AnimatedBuilder(
+                animation: _ringCtrl,
+                builder: (ctx2, _) => CustomPaint(
+                  size: Size(c.maxWidth, c.maxHeight),
+                  painter: _RingPainter(
+                    progress: _ringCtrl.value,
+                    color: accent,
+                  ),
                 ),
               ),
             ),
+            _ParticleBurst(color: accent, seed: widget.reaction.id.hashCode),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -610,32 +734,59 @@ class _CelebrationOverlayState extends State<_CelebrationOverlay>
                     .scale(
                       begin: const Offset(0.4, 0.4),
                       end: const Offset(1.0, 1.0),
-                      duration: 500.ms,
+                      duration: 600.ms,
                       curve: Curves.elasticOut,
+                    )
+                    .then()
+                    .rotate(
+                      begin: -0.04,
+                      end: 0.04,
+                      duration: 900.ms,
+                      curve: Curves.easeInOut,
+                    )
+                    .then()
+                    .rotate(
+                      begin: 0.04,
+                      end: -0.04,
+                      duration: 900.ms,
+                      curve: Curves.easeInOut,
                     ),
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
+                    horizontal: 22,
+                    vertical: 10,
                   ),
                   decoration: BoxDecoration(
                     color: accent,
                     borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: accent.withValues(alpha: 0.55),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: const Text(
                     'THANK YOU!',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
                       color: Colors.white,
-                      letterSpacing: 2.0,
+                      letterSpacing: 2.4,
                     ),
                   ),
                 )
                     .animate()
                     .fadeIn(delay: 250.ms, duration: 300.ms)
-                    .slideY(begin: 0.4, end: 0, curve: Curves.easeOutBack),
+                    .slideY(
+                      begin: 0.4,
+                      end: 0,
+                      curve: Curves.easeOutBack,
+                    )
+                    .then()
+                    .shimmer(duration: 1200.ms, color: Colors.white),
               ],
             ),
           ],
@@ -644,6 +795,67 @@ class _CelebrationOverlayState extends State<_CelebrationOverlay>
           .animate()
           .fadeIn(duration: 220.ms)
           .scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Particle burst
+// ──────────────────────────────────────────────────────────────
+class _ParticleBurst extends StatelessWidget {
+  const _ParticleBurst({required this.color, required this.seed});
+  final Color color;
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    final rng = math.Random(seed);
+    return IgnorePointer(
+      child: SizedBox.expand(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            for (var i = 0; i < 22; i++) _buildParticle(rng, i),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildParticle(math.Random rng, int i) {
+    final angle = (i / 22) * 2 * math.pi + (rng.nextDouble() - 0.5) * 0.7;
+    final distance = 70 + rng.nextDouble() * 90;
+    final dx = math.cos(angle) * distance;
+    final dy = math.sin(angle) * distance;
+    final size = 5.0 + rng.nextDouble() * 7;
+    final isCircle = rng.nextBool();
+    final delay = (rng.nextDouble() * 300).toInt();
+    final rotation = (rng.nextDouble() - 0.5) * 6;
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 1100 + delay),
+      curve: Curves.easeOutCubic,
+      builder: (ctx, value, _) {
+        return Transform.translate(
+          offset: Offset(dx * value, dy * value),
+          child: Transform.rotate(
+            angle: rotation * value,
+            child: Opacity(
+              opacity: (1 - value).clamp(0.0, 1.0),
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
+                  borderRadius: isCircle ? null : BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -659,8 +871,8 @@ class _RingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final maxR = size.shortestSide / 2;
 
-    for (var i = 0; i < 3; i++) {
-      final delay = i * 0.15;
+    for (var i = 0; i < 4; i++) {
+      final delay = i * 0.12;
       final p = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
       if (p <= 0) continue;
       final radius = maxR * p;
@@ -670,8 +882,8 @@ class _RingPainter extends CustomPainter {
         radius,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.5
-          ..color = color.withValues(alpha: opacity * 0.7),
+          ..strokeWidth = 2.5 - i * 0.4
+          ..color = color.withValues(alpha: opacity * 0.75),
       );
     }
   }
@@ -682,7 +894,7 @@ class _RingPainter extends CustomPainter {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Live feedback chart
+// Live feedback chart (transparent)
 // ──────────────────────────────────────────────────────────────
 class _ChartBox extends StatelessWidget {
   const _ChartBox({required this.counts, required this.maxCount});
@@ -691,20 +903,10 @@ class _ChartBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return _TransBox(
+      alpha: 0.06,
+      borderAlpha: 0.28,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.borderSubtle),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.textPrimary.withValues(alpha: 0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -732,7 +934,7 @@ class _ChartBox extends StatelessWidget {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldPop.withValues(alpha: 0.1),
+                  color: AppColors.emeraldPop.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Text(
@@ -754,6 +956,7 @@ class _ChartBox extends StatelessWidget {
                 for (var i = 0; i < _reactions.length; i++) ...[
                   Expanded(
                     child: _ChartBar(
+                      key: ValueKey(_reactions[i].id),
                       reaction: _reactions[i],
                       count: counts[_reactions[i].id] ?? 0,
                       maxCount: math.max(maxCount, 1),
@@ -770,8 +973,9 @@ class _ChartBox extends StatelessWidget {
   }
 }
 
-class _ChartBar extends StatelessWidget {
+class _ChartBar extends StatefulWidget {
   const _ChartBar({
+    super.key,
     required this.reaction,
     required this.count,
     required this.maxCount,
@@ -781,15 +985,51 @@ class _ChartBar extends StatelessWidget {
   final int maxCount;
 
   @override
+  State<_ChartBar> createState() => _ChartBarState();
+}
+
+class _ChartBarState extends State<_ChartBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  )..repeat();
+
+  bool _pulse = false;
+  Timer? _pulseTimer;
+
+  @override
+  void didUpdateWidget(covariant _ChartBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.count > oldWidget.count) {
+      _pulseTimer?.cancel();
+      setState(() => _pulse = true);
+      _pulseTimer = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) setState(() => _pulse = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseTimer?.cancel();
+    _shimmer.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ratio = (count / maxCount).clamp(0.0, 1.0);
+    final accent = widget.reaction.accent;
+    final rawRatio = widget.count == 0
+        ? 0.0
+        : (widget.count / widget.maxCount).clamp(0.0, 1.0);
 
     return Row(
       children: [
         SizedBox(
           width: 30,
           child: SvgPicture.string(
-            reaction.svg,
+            widget.reaction.svg,
             width: 24,
             height: 24,
           ),
@@ -798,30 +1038,118 @@ class _ChartBar extends StatelessWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (ctx, c) {
+              // Ensure any non-zero count renders at least 10px wide,
+              // so small values (e.g. CURIOUS with 1) stay visible.
+              final minBar = widget.count > 0 ? 10.0 : 0.0;
+              final targetW =
+                  math.max(c.maxWidth * rawRatio, minBar);
+
               return Container(
                 height: 22,
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
+                  color: AppColors.surface.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: AppColors.borderSubtle),
-                ),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 700),
-                  curve: Curves.easeOutCubic,
-                  width: c.maxWidth * ratio,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: reaction.accent,
-                    borderRadius: BorderRadius.circular(11),
-                    boxShadow: [
-                      if (count > 0)
-                        BoxShadow(
-                          color: reaction.accent.withValues(alpha: 0.4),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                    ],
+                  border: Border.all(
+                    color: AppColors.borderSubtle.withValues(alpha: 0.30),
                   ),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      width: targetW,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: accent,
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: [
+                          if (widget.count > 0)
+                            BoxShadow(
+                              color: accent.withValues(
+                                alpha: _pulse ? 0.85 : 0.45,
+                              ),
+                              blurRadius: _pulse ? 20 : 10,
+                              spreadRadius: _pulse ? 3 : 0,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (targetW > 4)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        width: targetW,
+                        height: 22,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(11),
+                          child: AnimatedBuilder(
+                            animation: _shimmer,
+                            builder: (ctx3, _) {
+                              final t = _shimmer.value;
+                              return Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.transparent,
+                                      Colors.white.withValues(alpha: 0.40),
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0.42, 0.5, 0.58],
+                                    begin: Alignment(-3 + t * 4, 0),
+                                    end: Alignment(-1 + t * 4, 0),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    if (_pulse)
+                      Positioned(
+                        left: math.max(0, targetW - 18),
+                        top: -14,
+                        child: IgnorePointer(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.5),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Text(
+                              '+1',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          )
+                              .animate()
+                              .fadeIn(duration: 200.ms)
+                              .slideY(
+                                begin: 0.6,
+                                end: -0.4,
+                                duration: 900.ms,
+                                curve: Curves.easeOutCubic,
+                              )
+                              .fadeOut(
+                                delay: 500.ms,
+                                duration: 400.ms,
+                              ),
+                        ),
+                      ),
+                  ],
                 ),
               );
             },
@@ -829,14 +1157,21 @@ class _ChartBar extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         SizedBox(
-          width: 30,
-          child: Text(
-            '$count',
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: count > 0 ? reaction.accent : AppColors.textSecondary,
+          width: 32,
+          child: AnimatedScale(
+            scale: _pulse ? 1.28 : 1.0,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutBack,
+            child: Text(
+              '${widget.count}',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: widget.count > 0
+                    ? accent
+                    : AppColors.textSecondary,
+              ),
             ),
           ),
         ),
@@ -846,7 +1181,7 @@ class _ChartBar extends StatelessWidget {
 }
 
 // ──────────────────────────────────────────────────────────────
-// Dev tag (bottom-right corner)
+// Dev tag
 // ──────────────────────────────────────────────────────────────
 class _DevTag extends StatelessWidget {
   const _DevTag();
@@ -855,9 +1190,11 @@ class _DevTag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.9),
+        color: AppColors.surface.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(
+          color: AppColors.borderSubtle.withValues(alpha: 0.6),
+        ),
       ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
@@ -869,7 +1206,7 @@ class _DevTag extends StatelessWidget {
           ),
           SizedBox(width: 5),
           Text(
-            'DEV · Your Name',
+            'DEV · Soe Moe Naing',
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
