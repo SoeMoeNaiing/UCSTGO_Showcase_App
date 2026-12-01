@@ -52,19 +52,11 @@ class RatingController extends ChangeNotifier {
   Future<Map<String, ProjectScoreStat>> loadProjectScores(
     AppDatabase db,
   ) async {
-    final ratings = await db.getUnsyncedRatings();
-    final grouped = <String, List<int>>{};
-    for (final r in ratings) {
-      (grouped[r.projectId] ??= []).add(r.score);
-    }
-    final result = <String, ProjectScoreStat>{};
-    for (final entry in grouped.entries) {
-      final sum = entry.value.fold<int>(0, (a, b) => a + b);
-      result[entry.key] = ProjectScoreStat(
-        avg: sum / entry.value.length,
-        count: entry.value.length,
-      );
-    }
-    return result;
+    // Use ALL ratings, not just unsynced. Otherwise the teacher's
+    // own score vanishes the moment it syncs to the sheet.
+    final summary = await db.getRatingsSummary();
+    return summary.map(
+      (k, v) => MapEntry(k, ProjectScoreStat(avg: v.avg, count: v.count)),
+    );
   }
 }

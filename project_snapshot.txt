@@ -1,0 +1,99 @@
+═══════════════════════════════════════════════════════════
+ PROJECT: ucstgo_showcase_flutter_app
+ FLUTTER: n/a
+ DART:    n/a
+ DATE:    2026-12-01 17:59
+═══════════════════════════════════════════════════════════
+
+── lib/ tree ──
+    - showcase_config.dart
+    - kiosk_idle_controller.dart
+    - app_database.dart
+    - app_database.g.dart
+    - tables.dart
+    - showcase_providers.dart
+    - cooldown_service.dart
+    - device_id_service.dart
+    - sheets_sync_service.dart
+    - sheet_sync_service.dart
+    - app_colors.dart
+    - app_spacing.dart
+    - app_theme.dart
+    - app_typography.dart
+    - exhibition_ambient_backdrop.dart
+    - exhibition_stage.dart
+    - hanging_feedback_button.dart
+    - live_ticker_bar.dart
+    - maximalist_backdrop.dart
+    - pop_modal.dart
+    - quick_feedback_modal.dart
+    - rating_momentum_widgets.dart
+    - university_hero_banner.dart
+    - vote_celebration_overlay.dart
+    - exhibition_single_page_screen.dart
+    - feedback_counts_store.dart
+    - feedback_controller.dart
+    - feedback_screen.dart
+    - cs_doodle_landing_screen.dart
+    - exhibition_landing_screen.dart
+    - project_rating_screen.dart
+    - rating_controller.dart
+    - showcase_home_screen.dart
+    - teacher_home_screen.dart
+- main.dart
+- main_exhibition.dart
+- main_teacher.dart
+  - kiosk_emotion.dart
+
+── lib/ line counts ──
+  2592  lib/core/database/app_database.g.dart
+  1232  lib/features/exhibition/exhibition_single_page_screen.dart
+  1084  lib/features/rating/project_rating_screen.dart
+   953  lib/features/feedback/feedback_screen.dart
+   921  lib/features/showcase/showcase_home_screen.dart
+   819  lib/features/landing/exhibition_landing_screen.dart
+   559  lib/core/widgets/quick_feedback_modal.dart
+   375  lib/features/teacher/teacher_home_screen.dart
+   352  lib/features/landing/cs_doodle_landing_screen.dart
+   349  lib/core/services/sheets_sync_service.dart
+   240  lib/core/services/sheet_sync_service.dart
+   214  lib/core/widgets/rating_momentum_widgets.dart
+   213  lib/core/providers/showcase_providers.dart
+   212  lib/core/widgets/exhibition_stage.dart
+   210  lib/core/database/app_database.dart
+   171  lib/core/widgets/university_hero_banner.dart
+   168  lib/core/widgets/exhibition_ambient_backdrop.dart
+   157  lib/features/feedback/feedback_controller.dart
+   157  lib/core/widgets/vote_celebration_overlay.dart
+   145  lib/core/widgets/maximalist_backdrop.dart
+   115  lib/main_teacher.dart
+    99  lib/main_exhibition.dart
+    99  lib/main.dart
+    97  lib/core/widgets/live_ticker_bar.dart
+    75  lib/core/controllers/kiosk_idle_controller.dart
+    71  lib/core/widgets/pop_modal.dart
+    70  lib/features/rating/rating_controller.dart
+    69  lib/core/widgets/hanging_feedback_button.dart
+    61  lib/models/kiosk_emotion.dart
+    57  lib/core/theme/app_typography.dart
+    53  lib/core/theme/app_theme.dart
+    49  lib/features/exhibition/feedback_counts_store.dart
+    46  lib/core/services/cooldown_service.dart
+    40  lib/core/database/tables.dart
+    28  lib/core/theme/app_colors.dart
+    24  lib/core/config/showcase_config.dart
+    21  lib/core/services/device_id_service.dart
+     9  lib/core/theme/app_spacing.dart
+
+── other folders ──
+[assets] 1 files
+[test] 11 files
+[android] 41 files
+[web] 7 files
+[linux] 39 files
+
+── pubspec.yaml deps ──
+flutter cupertino_icons google_fonts drift drift_flutter uuid shared_preferences connectivity_plus flutter_riverpod flutter_animate go_router http flutter_svg
+
+── dev_dependencies ──
+flutter_test flutter_lints drift_dev build_runner mocktail fake_async integration_test

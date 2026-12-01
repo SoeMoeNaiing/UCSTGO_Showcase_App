@@ -110,6 +110,67 @@ class AppDatabase extends _$AppDatabase {
       const ProjectRatingsCompanion(synced: Value(true)),
     );
   }
+    /// Project IDs already rated by [deviceId]. Survives restart.
+  Future<Set<String>> getRatedProjectIds(String deviceId) async {
+    final rows = await (select(projectRatings)
+          ..where((t) => t.deviceId.equals(deviceId)))
+        .get();
+    return rows.map((r) => r.projectId).toSet();
+  }
+
+  Future<bool> insertRatingIfAbsent({
+    required String eventId,
+    required String deviceId,
+    required String projectId,
+    required String projectTitle,
+    required int score,
+    DateTime? createdAt,
+  }) async {
+    final existing = await (select(projectRatings)
+          ..where((t) =>
+              t.deviceId.equals(deviceId) & t.projectId.equals(projectId))
+          ..limit(1))
+        .getSingleOrNull();
+    if (existing != null) return false;
+    await into(projectRatings).insert(
+      ProjectRatingsCompanion.insert(
+        eventId: eventId,
+        deviceId: deviceId,
+        projectId: projectId,
+        projectTitle: projectTitle,
+        score: score,
+        createdAt: createdAt ?? DateTime.now().toUtc(),
+      ),
+    );
+    return true;
+  }
+
+  /// Map of projectId -> score for [deviceId] only.
+  Future<Map<String, int>> getMyRatings(String deviceId) async {
+    final rows = await (select(projectRatings)
+          ..where((t) => t.deviceId.equals(deviceId)))
+        .get();
+    return {for (final r in rows) r.projectId: r.score};
+  }
+
+  /// Delete all ratings from [deviceId]. Testing/reset only.
+  Future<int> deleteMyRatings(String deviceId) async {
+    return await (delete(projectRatings)
+          ..where((t) => t.deviceId.equals(deviceId)))
+        .go();
+  }
+
+  Future<Map<String, ({double avg, int count})>> getRatingsSummary() async {
+    final rows = await select(projectRatings).get();
+    final grouped = <String, List<int>>{};
+    for (final r in rows) {
+      (grouped[r.projectId] ??= <int>[]).add(r.score);
+    }
+    return grouped.map((k, v) {
+      final sum = v.fold<int>(0, (a, b) => a + b);
+      return MapEntry(k, (avg: sum / v.length, count: v.length));
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Controlled Project Catalog (Synced from Google Sheets / Web Uploader)

@@ -221,6 +221,41 @@ class SheetsSyncService {
     }
   }
 
+  /// Pull aggregate per-project rankings from the sheet.
+  /// Returns null on network/config failure (caller should fall back
+  /// to cached or local data).
+  Future<Map<String, ({double avg, int count})>?> pullRankings() async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'rankings',
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+        return null;
+      }
+      final raw = decoded['rankings'] as List<dynamic>? ?? const [];
+      final out = <String, ({double avg, int count})>{};
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final pid = (item['projectId'] ?? '').toString().trim();
+        final avg = (item['avg'] as num?)?.toDouble() ?? 0.0;
+        final count = (item['count'] as num?)?.toInt() ?? 0;
+        if (pid.isEmpty || count == 0) continue;
+        out[pid] = (avg: avg, count: count);
+      }
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> _postPayload(Map<String, Object?> payload) async {
     try {
       final uri = Uri.parse(_webhookUrl.trim());

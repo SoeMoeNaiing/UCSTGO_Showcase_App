@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +37,8 @@ class ShowcaseProject {
   final Color accent;
   final String booth;
   final String? imageUrl;
+
+  
 
   factory ShowcaseProject.fromRow(ShowcaseProjectRow row) {
     final parsedStack = _decodeTechStack(row.techStackJson);
@@ -102,6 +105,11 @@ final sheetsSyncServiceProvider = Provider<SheetsSyncService>((ref) {
   return SheetsSyncService(database: db);
 });
 
+/// Stable shuffle seed — computed once per app launch.
+final projectShuffleSeedProvider = Provider<int>((ref) {
+  return DateTime.now().microsecondsSinceEpoch;
+});
+
 /// Reactive stream of approved showcase projects stored in local SQLite.
 final approvedProjectsStreamProvider = StreamProvider<List<ShowcaseProject>>((
   ref,
@@ -163,7 +171,69 @@ final activeTracksProvider = FutureProvider<List<String>>((ref) async {
   return db.getActiveTracks();
 });
 
+/// Device-scoped rated-project set. Reads from SQLite.
+/// Source of truth for "one rating per project per device".
+final ratedProjectIdsProvider = FutureProvider<Set<String>>((ref) async {
+  final db = ref.watch(appDatabaseProvider);
+  final deviceId =
+      await ref.read(deviceIdServiceProvider).getOrCreateDeviceId();
+  return db.getRatedProjectIds(deviceId);
+});
+
+
+// ───────────────────────────────────────────────────────────
+// Remote rankings — aggregate across all teachers via the sheet
+// ───────────────────────────────────────────────────────────
+
+const _kRankingsCacheKey = 'remote_rankings_v1';
+
+class RankingsCache {
+  RankingsCache(this._prefs);
+  final SharedPreferences _prefs;
+
+  Map<String, ({double avg, int count})> read() {
+    final raw = _prefs.getString(_kRankingsCacheKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, (
+            avg: (v['avg'] as num).toDouble(),
+            count: (v['count'] as num).toInt(),
+          )));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> write(Map<String, ({double avg, int count})> data) async {
+    final m = data.map(
+      (k, v) => MapEntry(k, {'avg': v.avg, 'count': v.count}),
+    );
+    await _prefs.setString(_kRankingsCacheKey, jsonEncode(m));
+  }
+}
+
+final rankingsCacheProvider = Provider<RankingsCache>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return RankingsCache(prefs);
+});
+
+/// Pulls aggregate rankings from the sheet; falls back to cache on failure.
+/// Trigger a refresh by `ref.invalidate(remoteRankingsProvider)`.
+final remoteRankingsProvider = FutureProvider.autoDispose<
+    Map<String, ({double avg, int count})>>((ref) async {
+  final cache = ref.watch(rankingsCacheProvider);
+  final sync = ref.watch(sheetsSyncServiceProvider);
+  final fresh = await sync.pullRankings();
+  if (fresh != null && fresh.isNotEmpty) {
+    await cache.write(fresh);
+    return fresh;
+  }
+  return cache.read();
+});
+
 final catalogSyncProvider = FutureProvider.autoDispose<CatalogSyncResult>((
+
   ref,
 ) async {
   final syncService = ref.watch(sheetsSyncServiceProvider);
@@ -212,3 +282,97 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+/// Backport of Riverpod's `AsyncValue.valueOrNull` for versions
+/// that don't provide it yet. Returns the wrapped value when the
+/// state is `AsyncData`, otherwise `null`.
+extension AsyncValueOrNull<T> on AsyncValue<T> {
+  T? get valueOrNull => asData?.value;
+}
+// ───────────────────────────────────────────────────────────
+// Rankings StateNotifier — cache-first, auto-refreshing
+// ───────────────────────────────────────────────────────────
+
+/// Holds current rankings in memory, initialized from cache (sync).
+/// Constructor kicks off a background refresh.
+/// Call `refresh()` after a rating or on a timer.
+class RankingsNotifier
+    extends StateNotifier<Map<String, ({double avg, int count})>> {
+  RankingsNotifier(this._cache, this._sync) : super(_cache.read()) {
+    // Fire-and-forget initial pull (don't block constructor).
+    // ignore: discarded_futures
+    refresh();
+  }
+
+  final RankingsCache _cache;
+  final SheetsSyncService _sync;
+
+  /// Guard against concurrent refreshes. If one is already in flight,
+  /// return the same Future so callers await the same outcome instead
+  /// of stacking duplicate network calls.
+  Future<void>? _inflight;
+
+  Future<void> refresh() {
+    if (_inflight != null) return _inflight!;
+    _inflight = _doRefresh().whenComplete(() => _inflight = null);
+    return _inflight!;
+  }
+
+  Future<void> _doRefresh() async {
+    try {
+      final fresh = await _sync.pullRankings();
+      if (fresh != null && fresh.isNotEmpty) {
+        await _cache.write(fresh);
+        if (mounted) state = fresh;
+      }
+    } catch (_) {
+      // Silent — keep stale cache
+    }
+  }
+}
+
+final rankingsProvider = StateNotifierProvider<
+    RankingsNotifier, Map<String, ({double avg, int count})>>((ref) {
+  return RankingsNotifier(
+    ref.watch(rankingsCacheProvider),
+    ref.watch(sheetsSyncServiceProvider),
+  );
+});
+
+// ───────────────────────────────────────────────────────────
+// Ranking math — Bayesian weighted score
+// ───────────────────────────────────────────────────────────
+
+/// Returns the weighted Bayesian score for a given average + count.
+///
+/// [m] is the "confidence threshold": with fewer than [m] votes, the
+/// score is pulled toward [globalAvg]. With many more than [m], the
+/// project's own average dominates.
+///
+/// Common choices:
+///   m = 3  → lenient (trusts small samples a bit)
+///   m = 5  → balanced (recommended for classroom / small-jury)
+///   m = 10 → strict (needs a lot of votes to rank high)
+double bayesianScore({
+  required double avg,
+  required int count,
+  required double globalAvg,
+  int m = 5,
+}) {
+  if (count <= 0) return 0;
+  final v = count.toDouble();
+  final mm = m.toDouble();
+  return (v / (v + mm)) * avg + (mm / (v + mm)) * globalAvg;
+}
+
+/// Compute the global average across all entries in a summary map.
+/// Falls back to 3.5 (middle of 1–5 scale) if there are no votes yet.
+double computeGlobalAvg(Map<String, ({double avg, int count})> summary) {
+  var totalCount = 0;
+  var totalScore = 0.0;
+  for (final s in summary.values) {
+    totalCount += s.count;
+    totalScore += s.avg * s.count;
+  }
+  return totalCount > 0 ? totalScore / totalCount : 3.5;
+}

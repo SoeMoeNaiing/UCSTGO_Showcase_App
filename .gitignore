@@ -63,3 +63,9 @@ supabase/.branches/
 dart_defines.json
 local_config.json
 uploader_config.js
+lib/**/*.bak
+lib/**/*.bak.*
+_archived/
+*.tgz
+*_dump.txt
+*_report.txt

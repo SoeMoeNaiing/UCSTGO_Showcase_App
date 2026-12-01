@@ -1,0 +1,449 @@
+00:00 +0: loading /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/theme/app_theme_test.dart
+00:00 +0: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/database/app_database_test.dart: inserts, queries, and marks feedback entries as synced
+00:00 +1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/theme/app_theme_test.dart: AppTheme.dark configures daylight bento scaffold and studio accents
+00:00 +2: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/theme/app_theme_test.dart: AppTheme.dark configures daylight bento scaffold and studio accents
+Error: google_fonts was unable to load font SpaceGrotesk-Bold because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font SpaceGrotesk-Bold because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font SpaceGrotesk-Bold because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font PlusJakartaSans-Bold because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font PlusJakartaSans-Regular because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font PlusJakartaSans-Regular because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font JetBrainsMono-Bold because the following exception occurred:
+Binding has not yet been initialized.
+The "instance" getter on the ServicesBinding binding mixin is only available once that binding has been initialized.
+Typically, this is done by calling "WidgetsFlutterBinding.ensureInitialized()" or "runApp()" (the latter calls the former). Typically this call is done in the "void main()" method. The "ensureInitialized" method is idempotent; calling it multiple times is not harmful. After calling that method, the "instance" getter will return the binding.
+In a test, one can call "TestWidgetsFlutterBinding.ensureInitialized()" as the first line in the test's "main()" method to initialize the binding.
+If ServicesBinding is a custom binding mixin, there must also be a custom binding class, like WidgetsFlutterBinding, but that mixes in the selected binding, and that is the class that must be constructed before using the "instance" getter.
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:00 +3: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/database/catalog_database_test.dart: upserts approved projects, derives active tracks, and prunes removed rows
+00:00 +4: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/database/catalog_database_test.dart: upserts approved projects, derives active tracks, and prunes removed rows
+test/core/widgets/maximalist_widgets_test.dart:4:8: Error: Error when reading 'lib/core/widgets/live_ticker_bar.dart': No such file or directory
+import 'package:ucstgo_showcase_flutter_app/core/widgets/live_ticker_bar.dart';
+       ^
+test/core/widgets/maximalist_widgets_test.dart:5:8: Error: Error when reading 'lib/core/widgets/maximalist_backdrop.dart': No such file or directory
+import 'package:ucstgo_showcase_flutter_app/core/widgets/maximalist_backdrop.dart';
+       ^
+test/core/widgets/maximalist_widgets_test.dart:6:8: Error: Error when reading 'lib/core/widgets/university_hero_banner.dart': No such file or directory
+import 'package:ucstgo_showcase_flutter_app/core/widgets/university_hero_banner.dart';
+       ^
+test/core/widgets/maximalist_widgets_test.dart:18:17: Error: Method not found: 'UniversityHeroBanner'.
+                UniversityHeroBanner(
+                ^^^^^^^^^^^^^^^^^^^^
+test/core/widgets/maximalist_widgets_test.dart:22:17: Error: Method not found: 'LiveTickerBar'.
+                LiveTickerBar(items: ['TEST TICKER']),
+                ^^^^^^^^^^^^^
+test/core/widgets/maximalist_widgets_test.dart:15:23: Error: Couldn't find constructor 'MaximalistBackdrop'.
+          home: const MaximalistBackdrop(
+                      ^^^^^^^^^^^^^^^^^^
+test/core/widgets/maximalist_widgets_test.dart:30:26: Error: Undefined name 'MaximalistBackdrop'.
+      expect(find.byType(MaximalistBackdrop), findsOneWidget);
+                         ^^^^^^^^^^^^^^^^^^
+test/core/widgets/maximalist_widgets_test.dart:31:26: Error: Undefined name 'UniversityHeroBanner'.
+      expect(find.byType(UniversityHeroBanner), findsOneWidget);
+                         ^^^^^^^^^^^^^^^^^^^^
+00:00 +5: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/database/catalog_sync_test.dart: pullCatalog filters unapproved items and sanitizes imageUrl to https
+00:00 +5 -1: loading /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/widgets/maximalist_widgets_test.dart [E]
+  Failed to load "/home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/widgets/maximalist_widgets_test.dart":
+  Compilation failed for testPath=/home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/widgets/maximalist_widgets_test.dart: test/core/widgets/maximalist_widgets_test.dart:4:8: Error: Error when reading 'lib/core/widgets/live_ticker_bar.dart': No such file or directory
+  import 'package:ucstgo_showcase_flutter_app/core/widgets/live_ticker_bar.dart';
+         ^
+  test/core/widgets/maximalist_widgets_test.dart:5:8: Error: Error when reading 'lib/core/widgets/maximalist_backdrop.dart': No such file or directory
+  import 'package:ucstgo_showcase_flutter_app/core/widgets/maximalist_backdrop.dart';
+         ^
+  test/core/widgets/maximalist_widgets_test.dart:6:8: Error: Error when reading 'lib/core/widgets/university_hero_banner.dart': No such file or directory
+  import 'package:ucstgo_showcase_flutter_app/core/widgets/university_hero_banner.dart';
+         ^
+  test/core/widgets/maximalist_widgets_test.dart:18:17: Error: Method not found: 'UniversityHeroBanner'.
+                  UniversityHeroBanner(
+                  ^^^^^^^^^^^^^^^^^^^^
+  test/core/widgets/maximalist_widgets_test.dart:22:17: Error: Method not found: 'LiveTickerBar'.
+                  LiveTickerBar(items: ['TEST TICKER']),
+                  ^^^^^^^^^^^^^
+  test/core/widgets/maximalist_widgets_test.dart:15:23: Error: Couldn't find constructor 'MaximalistBackdrop'.
+            home: const MaximalistBackdrop(
+                        ^^^^^^^^^^^^^^^^^^
+  test/core/widgets/maximalist_widgets_test.dart:30:26: Error: Undefined name 'MaximalistBackdrop'.
+        expect(find.byType(MaximalistBackdrop), findsOneWidget);
+                           ^^^^^^^^^^^^^^^^^^
+  test/core/widgets/maximalist_widgets_test.dart:31:26: Error: Undefined name 'UniversityHeroBanner'.
+        expect(find.byType(UniversityHeroBanner), findsOneWidget);
+                           ^^^^^^^^^^^^^^^^^^^^
+  .
+00:00 +6 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/sheets_sync_service_test.dart: skips network when webhook URL is empty and keeps rows unsynced
+00:00 +7 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/sheets_sync_service_test.dart: skips network when webhook URL is empty and keeps rows unsynced
+00:00 +8 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/sheets_sync_service_test.dart: posts pending feedback & ratings and marks 2xx items as synced
+00:00 +9 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/sheets_sync_service_test.dart: keeps failed items unsynced when webhook returns 500
+00:00 +10 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/cooldown_service_test.dart: starts with zero remaining cooldown and locks after recording
+00:00 +11 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/catalog_sync_test.dart: pullCatalog filters unapproved items and sanitizes imageUrl to https
+00:00 +12 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/catalog_sync_test.dart: pullCatalog filters unapproved items and sanitizes imageUrl to https
+00:00 +13 -1: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/services/catalog_sync_test.dart: pullCatalog fails gracefully when unconfigured or HTTP error occurs
+test/widget_test.dart:16:35: Error: Couldn't find constructor 'MyApp'.
+    await tester.pumpWidget(const MyApp());
+                                  ^^^^^
+00:02 +14 -2: loading /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/widget_test.dart [E]
+  Failed to load "/home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/widget_test.dart":
+  Compilation failed for testPath=/home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/widget_test.dart: test/widget_test.dart:16:35: Error: Couldn't find constructor 'MyApp'.
+      await tester.pumpWidget(const MyApp());
+                                    ^^^^^
+  .
+00:02 +14 -2: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#a49e6 OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#51894 OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +15 -2: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown
+00:03 +16 -2: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown
+Error: google_fonts was unable to load font SpaceGrotesk-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/22eb3cc87edf0bd73cd7b79336429dd0035eaf2c9a9fe83c6c7e11b825116926.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font PlusJakartaSans-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/5b6d946cf820c9851ff7b4776425ee43f5cf405c6f891a4a7fcb4a74d5e32d52.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font PlusJakartaSans-Regular because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/1306435ed883e4a1e6dad370e6d035955da71f4df9c07ca192833f7cb58a18d7.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+Error: google_fonts was unable to load font JetBrainsMono-Bold because the following exception occurred:
+Exception: Failed to load font with url: https://fonts.gstatic.com/s/a/b43a7dfebfb8816fb3859f6a7932824f594e115538ccd3f1ebc0ffc231b0acab.ttf
+
+There is likely something wrong with your test. Please see https://github.com/flutter/packages/blob/main/packages/google_fonts/example/test for examples of how to test with google_fonts.
+If troubleshooting doesn't solve the problem, please file an issue at https://github.com/flutter/flutter/issues/new/choose.
+
+00:03 +17 -2: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#53307 OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#1032f OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#9e987 OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY RENDERING LIBRARY ╞═════════════════════════════════════════════════════════
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 3.9 pixels on the bottom.
+
+The relevant error-causing widget was:
+  Column
+  Column:file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/lib/features/feedback/feedback_screen.dart:646:24
+
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and
+black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the
+RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be
+seen. If the content is legitimately bigger than the available space, consider clipping it with a
+ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex,
+like a ListView.
+The specific RenderFlex in question is: RenderFlex#ef609 OVERFLOWING:
+  creator: Column ← Positioned ← Stack ← Padding ← DecoratedBox ← Container ← AnimatedContainer ←
+    Transform ← ScaleTransition ← AnimatedScale ← Listener ← _GestureSemantics ← ⋯
+  parentData: top=0.0; right=0.0; bottom=0.0; left=0.0; offset=Offset(0.0, 0.0) (can use size)
+  constraints: BoxConstraints(w=117.2, h=80.1)
+  size: Size(117.2, 80.1)
+  direction: vertical
+  mainAxisAlignment: center
+  mainAxisSize: max
+  crossAxisAlignment: center
+  verticalDirection: down
+  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+════════════════════════════════════════════════════════════════════════════════════════════════════
+
+Warning: A call to tap() with finder "Found 1 widget with text "MIND BLOWN" (ignoring all but first): [
+  Text("MIND BLOWN", inherit: true, color: Color(alpha: 1.0000, red: 0.8510, green: 0.4667, blue: 0.0235, colorSpace: ColorSpace.sRGB), size: 11.0, weight: 800, letterSpacing: 0.6, textAlign: center, overflow: ellipsis, maxLines: 1, dependencies: [DefaultSelectionStyle, DefaultTextStyle, MediaQuery, _ScrollableScope]),
+]" derived an Offset (Offset(246.8, 171.6)) that would not hit test on the specified widget.
+Maybe the widget is actually off-screen, or another widget is obscuring it, or the widget cannot receive pointer events.
+The finder corresponds to this RenderBox: RenderParagraph#6a424 relayoutBoundary=up1
+The hit test result at that offset is: HitTestResult(RenderDecoratedBox#315aa@Offset(66.8, 35.6), RenderConstrainedBox#8091a@Offset(66.8, 35.6), _RenderInkFeatures#49f4a@Offset(66.8, 35.6), RenderCustomPaint#999b8@Offset(66.8, 35.6), RenderPhysicalShape#bb15e@Offset(66.8, 35.6), RenderConstrainedBox#b5459@Offset(66.8, 35.6), RenderPositionedBox#c962e@Offset(222.8, 171.6), RenderPadding#896d3@Offset(246.8, 171.6), RenderSemanticsAnnotations#edd30@Offset(246.8, 171.6), RenderPadding#f4ade@Offset(246.8, 171.6), RenderSemanticsAnnotations#e8926@Offset(246.8, 171.6), RenderPadding#c7d1b@Offset(246.8, 171.6), RenderSemanticsAnnotations#1ec3e@Offset(246.8, 171.6), RenderRepaintBoundary#23d8c@Offset(246.8, 171.6), RenderIgnorePointer#cbdc8@Offset(246.8, 171.6), RenderAnimatedOpacity#0cb13@Offset(246.8, 171.6), RenderRepaintBoundary#1ed83@Offset(246.8, 171.6), RenderSemanticsAnnotations#0c5f4@Offset(246.8, 171.6), RenderOffstage#6f81c@Offset(246.8, 171.6), RenderSemanticsAnnotations#83dab@Offset(246.8, 171.6), _RenderTheater#16225@Offset(246.8, 171.6), RenderAbsorbPointer#afac2@Offset(246.8, 171.6), RenderPointerListener#cbe77@Offset(246.8, 171.6), RenderSemanticsAnnotations#4619b@Offset(246.8, 171.6), RenderCustomPaint#39eee@Offset(246.8, 171.6), RenderSemanticsAnnotations#b53ab@Offset(246.8, 171.6), RenderSemanticsAnnotations#ffc29@Offset(246.8, 171.6), RenderSemanticsAnnotations#ade02@Offset(246.8, 171.6), RenderTapRegionSurface#df622@Offset(246.8, 171.6), RenderSemanticsAnnotations#f4376@Offset(246.8, 171.6), RenderSemanticsAnnotations#c0ed1@Offset(246.8, 171.6), HitTestEntry<HitTestTarget>#15249(_ReusableRenderView#0a038), HitTestEntry<HitTestTarget>#8fabd(<AutomatedTestWidgetsFlutterBinding>))
+#0      WidgetController._getElementPoint (package:flutter_test/src/controller.dart:2165:25)
+#1      WidgetController.getCenter (package:flutter_test/src/controller.dart:1947:12)
+#2      WidgetController.tap (package:flutter_test/src/controller.dart:1080:7)
+#3      main.<anonymous closure> (file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart:135:18)
+<asynchronous suspension>
+#4      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#5      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+#6      StackZoneSpecification._registerCallback.<anonymous closure> (package:stack_trace/src/stack_zone_specification.dart:114:42)
+<asynchronous suspension>
+To silence this warning, pass "warnIfMissed: false" to "tap()".
+To make this warning fatal, set WidgetController.hitTestWarningShouldBeFatal to true.
+
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following StateError was thrown running a test:
+Bad state: No element
+
+When the exception was thrown, this was the stack:
+#0      Iterable.first (dart:core/iterable.dart:663:7)
+#1      _FirstFinderMixin.filter (package:flutter_test/src/finders.dart:1383:28)
+#3      Iterable.single (dart:core/iterable.dart:694:13)
+#4      WidgetController.element (package:flutter_test/src/controller.dart:888:30)
+#5      WidgetController.ensureVisible (package:flutter_test/src/controller.dart:2389:32)
+#6      main.<anonymous closure> (file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart:137:18)
+<asynchronous suspension>
+#7      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#8      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided 2 frames from dart:async-patch and package:stack_trace)
+
+The test description was:
+  submits emotion feedback with dialog and enforces cooldown
+════════════════════════════════════════════════════════════════════════════════════════════════════
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following message was thrown:
+Multiple exceptions (7) were detected during the running of the current test, and at least one was
+unexpected.
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +17 -3: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown [E]
+  Test failed. See exception logs above.
+  The test description was: submits emotion feedback with dialog and enforces cooldown
+  
+Warning: At least one test in this suite creates an HttpClient. When running a test suite that uses
+TestWidgetsFlutterBinding, all HTTP requests will return status code 400, and no network request
+will actually be made. Any test expecting a real network connection and status code will fail.
+To test code that needs an HttpClient, provide your own HttpClient implementation to the code under
+test, so that your test can consistently provide a testable response to the code under test.
+00:03 +17 -3: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: locks rated project in session without blocking other projects
+══╡ EXCEPTION CAUGHT BY FLUTTER TEST FRAMEWORK ╞════════════════════════════════════════════════════
+The following TestFailure was thrown running a test:
+Expected: exactly one matching candidate
+  Actual: _TextWidgetFinder:<Found 0 widgets with text "SUBMIT RATING": []>
+   Which: means none were found but one was expected
+
+When the exception was thrown, this was the stack:
+#4      main.<anonymous closure> (file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart:189:7)
+<asynchronous suspension>
+#5      testWidgets.<anonymous closure>.<anonymous closure> (package:flutter_test/src/widget_tester.dart:192:15)
+<asynchronous suspension>
+#6      TestWidgetsFlutterBinding._runTestBody (package:flutter_test/src/binding.dart:1953:5)
+<asynchronous suspension>
+<asynchronous suspension>
+(elided one frame from package:stack_trace)
+
+This was caught by the test expectation on the following line:
+  file:///home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart line 189
+The test description was:
+  locks rated project in session without blocking other projects
+════════════════════════════════════════════════════════════════════════════════════════════════════
+00:03 +17 -4: /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: locks rated project in session without blocking other projects [E]
+  Test failed. See exception logs above.
+  The test description was: locks rated project in session without blocking other projects
+  
+00:03 +17 -4: Some tests failed.
+
+Failing tests:
+  /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/widgets/maximalist_widgets_test.dart: loading /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/core/widgets/maximalist_widgets_test.dart
+  /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: locks rated project in session without blocking other projects
+  /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/features/feedback_and_rating_test.dart: submits emotion feedback with dialog and enforces cooldown
+  /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/widget_test.dart: loading /home/soemoenaing/Flutter-Projects/ucstgo_showcase_flutter_app/test/widget_test.dart
