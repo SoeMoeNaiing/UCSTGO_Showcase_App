@@ -3,12 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../features/feedback/feedback_screen.dart';
-import '../../features/rating/project_rating_screen.dart';
-import '../../features/landing/exhibition_landing_screen.dart';
 import '../database/app_database.dart';
 import '../services/cooldown_service.dart';
 import '../services/device_id_service.dart';
@@ -240,48 +236,6 @@ final catalogSyncProvider = FutureProvider.autoDispose<CatalogSyncResult>((
   return syncService.pullCatalog();
 });
 
-final appRouterProvider = Provider<GoRouter>((ref) {
-  return GoRouter(
-    initialLocation: '/',
-    routes: [
-      GoRoute(
-        path: '/',
-        pageBuilder: (context, state) => CustomTransitionPage<void>(
-          key: state.pageKey,
-          child: const ExhibitionLandingScreen(),
-          transitionsBuilder: (context, animation, secondary, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      ),
-      GoRoute(
-        path: '/rating',
-        builder: (context, state) => const ProjectRatingScreen(),
-      ),
-      GoRoute(
-        path: '/feedback',
-        pageBuilder: (context, state) => CustomTransitionPage<void>(
-          key: state.pageKey,
-          transitionDuration: const Duration(milliseconds: 300),
-          child: const FeedbackScreen(),
-          transitionsBuilder: (context, animation, secondary, child) {
-            final curved = CurvedAnimation(
-              parent: animation,
-              curve: Curves.easeOutBack,
-            );
-            return FadeTransition(
-              opacity: animation,
-              child: ScaleTransition(
-                scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
-                child: child,
-              ),
-            );
-          },
-        ),
-      ),
-    ],
-  );
-});
 
 /// Backport of Riverpod's `AsyncValue.valueOrNull` for versions
 /// that don't provide it yet. Returns the wrapped value when the

@@ -69,3 +69,9 @@ _archived/
 *.tgz
 *_dump.txt
 *_report.txt
+*.bak
+*.bak.*
+*_snapshot.txt
+*_sources.txt
+*_diagnostic.txt
+test_failures.txt
