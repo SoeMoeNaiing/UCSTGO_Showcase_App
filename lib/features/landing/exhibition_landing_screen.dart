@@ -769,7 +769,7 @@ class _FeedbackCta extends StatelessWidget {
             ),
         const SizedBox(height: 14),
         const Text(
-          'Takes 10 seconds · Then optionally rate projects',
+          'Takes 10 seconds · Then optionally rate projects.',
           style: TextStyle(
             fontSize: 12,
             color: AppColors.textSecondary,
@@ -803,9 +803,9 @@ class _Footer extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
         const Text(
-          'UCSTGO · COMPUTER UNIVERSITY · TAUNGOO',
+          'UCSTGO · COMPUTER UNIVERSITY · TAUNGOO\nDEVELOPED BY SOEMOENAING',
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w700,
