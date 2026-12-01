@@ -49,7 +49,7 @@ class RatingBrandBar extends StatelessWidget {
               ),
               SizedBox(height: 2),
               Text(
-                'UCSTGO · SHOWCASE 2025',
+                'UCSTGO · SHOWCASE 2026',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,

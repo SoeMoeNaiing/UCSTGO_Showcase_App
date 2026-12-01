@@ -356,7 +356,7 @@ class _BrandBar extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: AppColors.surfaceElevated.withValues(alpha: 0.35),
+              color: Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: AppColors.borderSubtle.withValues(alpha: 0.4),
@@ -368,6 +368,7 @@ class _BrandBar extends StatelessWidget {
                 _kUcstLogoUrl,
                 width: 76,
                 height: 76,
+               
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const SizedBox(
                   width: 76,
@@ -473,7 +474,7 @@ class _SloganStrip extends StatelessWidget {
             ),
           ),
           child: const Text(
-            'PROJECT SHOW 2025',
+            'PROJECT SHOW 2026',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
