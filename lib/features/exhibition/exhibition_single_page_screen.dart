@@ -12,6 +12,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/exhibition_stage.dart';
 import '../feedback/feedback_controller.dart';
 import 'feedback_counts_store.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
 
 const Duration kCelebrationDuration = Duration(milliseconds: 1400);
 const Duration kSameReactionCooldown = Duration(seconds: 8);
@@ -459,54 +461,88 @@ class _BrandBar extends StatelessWidget {
   }
 }
 
-// ──────────────────────────────────────────────────────────────
-// Emoji row — smaller, tighter
-// ──────────────────────────────────────────────────────────────
+
 class _EmojiRow extends StatelessWidget {
-  const _EmojiRow({required this.cooldownUntilFor, required this.onTap});
+  const _EmojiRow({
+    required this.cooldownUntilFor,
+    required this.onTap,
+  });
+
   final DateTime? Function(String) cooldownUntilFor;
   final ValueChanged<String> onTap;
 
   @override
   Widget build(BuildContext context) {
     return _TransBox(
-      alpha: 0.05,
-      borderAlpha: 0.22,
-      borderRadius: 16,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      alpha: 0.045,
+      borderAlpha: 0.18,
+      borderRadius: 14,
+      padding: const EdgeInsets.symmetric(
+        horizontal: 4,
+        vertical: 3,
+      ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          for (var i = 0; i < _reactions.length; i++) ...[
+          for (var i = 0; i < _reactions.length; i++)
             Expanded(
-              child: _ReactionButton(
-                reaction: _reactions[i],
-                index: i,
-                cooldownUntil: cooldownUntilFor(_reactions[i].id),
-                onTap: () => onTap(_reactions[i].id),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: i == _reactions.length - 1 ? 0 : 2,
+                ),
+                child: _ReactionButton(
+                  reaction: _reactions[i],
+                  index: i,
+                  cooldownUntil: cooldownUntilFor(_reactions[i].id),
+                  onTap: () => onTap(_reactions[i].id),
+                ),
               ),
             ),
-            if (i < _reactions.length - 1) const SizedBox(width: 4),
-          ],
         ],
       ),
     );
   }
 }
 
+
+
+// ──────────────────────────────────────────────────────────────
+// Threshold & amount helpers (optional)
+// ──────────────────────────────────────────────────────────────
+/// Maps a tap/combo counter through ascending thresholds into an amount multiplier.
+double amountFromThresholds(
+  int count, {
+  List<int> thresholds = const [1, 3, 7, 15],
+  List<double> amounts = const [0.85, 1.15, 1.45, 1.8],
+}) {
+  assert(thresholds.length == amounts.length && thresholds.isNotEmpty);
+  var result = amounts.first;
+  for (var i = 0; i < thresholds.length; i++) {
+    if (count >= thresholds[i]) {
+      result = amounts[i];
+    }
+  }
+  return result;
+}
+
 // ──────────────────────────────────────────────────────────────
 // Reaction button — in-place jump / pop / ring / particles
 // ──────────────────────────────────────────────────────────────
+
 class _ReactionButton extends StatefulWidget {
   const _ReactionButton({
     required this.reaction,
     required this.index,
     required this.cooldownUntil,
     required this.onTap,
+    this.amount = 1.0,
   });
+
   final _Reaction reaction;
   final int index;
   final DateTime? cooldownUntil;
   final VoidCallback onTap;
+  final double amount;
 
   @override
   State<_ReactionButton> createState() => _ReactionButtonState();
@@ -516,164 +552,410 @@ class _ReactionButtonState extends State<_ReactionButton>
     with TickerProviderStateMixin {
   late final AnimationController _jumpCtrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
+    duration: const Duration(milliseconds: 780),
   );
+
   late final AnimationController _burstCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-  late final AnimationController _ringCtrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 950),
   );
+
+  late final AnimationController _ringCtrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  );
+
   late final AnimationController _shakeCtrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 500),
+    duration: const Duration(milliseconds: 460),
   );
 
   bool _pressed = false;
+  double _activeAmount = 1.0;
+  int _burstNonce = 0;
+
+  Timer? _cooldownTimer;
+  int _cooldownSeconds = 0;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
+
     _jumpCtrl.dispose();
     _burstCtrl.dispose();
     _ringCtrl.dispose();
     _shakeCtrl.dispose();
+
     super.dispose();
   }
 
+  // ──────────────────────────────────────────────────────────────
+  // Cooldown feedback
+  // ──────────────────────────────────────────────────────────────
+
+  void _showCooldownError(DateTime until) {
+    _cooldownTimer?.cancel();
+
+    void updateCountdown() {
+      if (!mounted) return;
+
+      final remaining = until.difference(DateTime.now()).inSeconds;
+
+      if (remaining <= 0) {
+        _cooldownTimer?.cancel();
+
+        setState(() {
+          _cooldownSeconds = 0;
+        });
+
+        return;
+      }
+
+      setState(() {
+        _cooldownSeconds = remaining;
+      });
+    }
+
+    updateCountdown();
+
+    _cooldownTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => updateCountdown(),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────────
+  // Reaction handling
+  // ──────────────────────────────────────────────────────────────
+
   void _handleTap() {
     final until = widget.cooldownUntil;
+
     if (until != null && DateTime.now().isBefore(until)) {
       HapticFeedback.heavyImpact();
+
       _shakeCtrl.forward(from: 0);
+      _showCooldownError(until);
+
       return;
     }
-    HapticFeedback.mediumImpact();
+
+    _cooldownTimer?.cancel();
+
+    if (_cooldownSeconds != 0) {
+      setState(() => _cooldownSeconds = 0);
+    }
+
+    _activeAmount = widget.amount.clamp(0.4, 2.2);
+    _burstNonce++;
+
+    if (_activeAmount >= 1.4) {
+      HapticFeedback.heavyImpact();
+    } else {
+      HapticFeedback.mediumImpact();
+    }
+
     _jumpCtrl.forward(from: 0);
     _burstCtrl.forward(from: 0);
     _ringCtrl.forward(from: 0);
+
     widget.onTap();
   }
+
+  // ──────────────────────────────────────────────────────────────
+  // Celebration animations
+  // ──────────────────────────────────────────────────────────────
+
+  double _popScale(double t) {
+    if (t <= 0 || t >= 1) return 1.0;
+
+    if (t < 0.35) {
+      final up = Curves.easeOutBack.transform(t / 0.35);
+      return 1.0 + (up * 0.34 * _activeAmount);
+    }
+
+    final settle = Curves.easeOut.transform((t - 0.35) / 0.65);
+
+    final overshoot =
+        math.sin(settle * math.pi * 1.5) *
+        (1.0 - settle) *
+        0.12;
+
+    return 1.0 +
+        ((1.0 - settle) * 0.34 * _activeAmount) +
+        overshoot;
+  }
+
+  double _jumpOffsetY(double t) {
+    if (t <= 0 || t >= 1) return 0.0;
+
+    final arc = math.sin(math.pow(t, 0.85) * math.pi);
+
+    return -arc * (26.0 + 10.0 * _activeAmount);
+  }
+
+  double _celebrationTilt(double t) {
+    if (t <= 0 || t >= 1) return 0.0;
+
+    final dir = widget.index.isEven ? 1.0 : -1.0;
+
+    return math.sin(t * math.pi * 2) *
+        (1.0 - t) *
+        0.14 *
+        dir *
+        _activeAmount;
+  }
+
+  // ──────────────────────────────────────────────────────────────
+  // Compact cooldown message
+  // ──────────────────────────────────────────────────────────────
+
+  Widget _buildCooldownMessage() {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOutCubic,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.25),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: _cooldownSeconds <= 0
+            ? const SizedBox(
+                key: ValueKey('cooldown-hidden'),
+                height: 0,
+              )
+            : Padding(
+                key: ValueKey('cooldown-active'),
+                padding: const EdgeInsets.only(top: 3),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF7043)
+                        .withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.lock_clock_rounded,
+                        size: 9,
+                        color: Color(0xFFFF8A65),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          'Wait ${_cooldownSeconds}s',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFFF8A65),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────────────────────
+  // Main UI
+  // ──────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final accent = widget.reaction.accent;
+    final effectiveAmount = widget.amount.clamp(0.4, 2.2);
+
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
       onTap: _handleTap,
       child: LayoutBuilder(
         builder: (ctx, c) {
-          // Smaller cap → tighter emojis
-          final size = math.min(math.min(c.maxWidth, c.maxHeight), 92.0);
+          final size = math.min(
+            math.min(c.maxWidth, c.maxHeight),
+            92.0,
+          );
+
           final svgSize = size * 0.74;
           final labelSize = math.max(9.0, size * 0.11);
 
-          return Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
+          return Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // 1) Expanding ring
-              IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _ringCtrl,
-                  builder: (_, __) {
-                    final v = _ringCtrl.value;
-                    if (v == 0 || v == 1) return const SizedBox.shrink();
-                    final r = 26 + v * 40;
-                    return Container(
-                      width: r * 2,
-                      height: r * 2,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: accent.withValues(alpha: (1 - v) * 0.85),
-                          width: 2.4,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              // 2) Emoji + label
-              AnimatedBuilder(
-                animation: Listenable.merge([_jumpCtrl, _shakeCtrl]),
-                builder: (_, child) {
-                  final jt = _jumpCtrl.value;
-                  final st = _shakeCtrl.value;
-                  final jumpDy =
-                      jt == 0 ? 0.0 : -math.sin(jt * math.pi) * 28;
-                  final jumpScale = jt == 0
-                      ? 1.0
-                      : 1.0 + math.sin(jt * math.pi) * 0.32;
-                  final shakeDx = st == 0
-                      ? 0.0
-                      : math.sin(st * math.pi * 8) * 5 * (1 - st);
-
-                  return Transform.translate(
-                    offset: Offset(shakeDx, jumpDy),
-                    child: Transform.scale(
-                      scale: jumpScale * (_pressed ? 0.9 : 1.0),
-                      child: child,
-                    ),
-                  );
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+              SizedBox(
+                height: size,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
                   children: [
-                    SizedBox(
-                      width: svgSize,
-                      height: svgSize,
-                      child: SvgPicture.string(widget.reaction.svg)
-                          .animate(onPlay: (c) => c.repeat(reverse: true))
-                          .moveY(
-                            begin: -2.5,
-                            end: 2.5,
-                            duration: Duration(
-                                milliseconds: 1500 + widget.index * 140),
-                            curve: Curves.easeInOut,
-                          )
-                          .scaleXY(
-                            begin: 1.0,
-                            end: 1.04,
-                            duration: Duration(
-                                milliseconds: 1900 + widget.index * 110),
-                            curve: Curves.easeInOut,
-                          ),
+                    // 1. Expanding shockwave ring
+                    IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _ringCtrl,
+                        builder: (_, __) {
+                          final v = _ringCtrl.value;
+
+                          if (v <= 0 || v >= 1) {
+                            return const SizedBox.shrink();
+                          }
+
+                          final eased =
+                              Curves.easeOutCubic.transform(v);
+
+                          final r = 24.0 +
+                              eased *
+                                  (36.0 + 18.0 * _activeAmount);
+
+                          final stroke =
+                              (2.8 *
+                                      _activeAmount.clamp(0.8, 1.6)) *
+                                  (1.0 - v);
+
+                          return Container(
+                            width: r * 2,
+                            height: r * 2,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: accent.withValues(
+                                  alpha: ((1.0 - v) * 0.85)
+                                      .clamp(0.0, 1.0),
+                                ),
+                                width: stroke.clamp(0.8, 5.0),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      widget.reaction.label,
-                      style: TextStyle(
-                        fontSize: labelSize,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.0,
-                        color: accent,
+
+                    // 2. Emoji + label + jump + shake
+                    AnimatedBuilder(
+                      animation: Listenable.merge([
+                        _jumpCtrl,
+                        _shakeCtrl,
+                      ]),
+                      builder: (_, child) {
+                        final jt = _jumpCtrl.value;
+                        final st = _shakeCtrl.value;
+
+                        final jumpDy = _jumpOffsetY(jt);
+                        final pop = _popScale(jt);
+                        final tilt = _celebrationTilt(jt);
+
+                        final shakeDx = st == 0
+                            ? 0.0
+                            : math.sin(st * math.pi * 8) *
+                                5.5 *
+                                (1.0 - st);
+
+                        final pressScale = _pressed ? 0.9 : 1.0;
+
+                        return Transform.translate(
+                          offset: Offset(shakeDx, jumpDy),
+                          child: Transform.rotate(
+                            angle: tilt,
+                            child: Transform.scale(
+                              scale: pop * pressScale,
+                              child: child,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: svgSize,
+                            height: svgSize,
+                            child: SvgPicture.string(
+                              widget.reaction.svg,
+                            )
+                                .animate(
+                                  onPlay: (c) =>
+                                      c.repeat(reverse: true),
+                                )
+                                .moveY(
+                                  begin: -2.5,
+                                  end: 2.5,
+                                  duration: Duration(
+                                    milliseconds:
+                                        1500 + widget.index * 140,
+                                  ),
+                                  curve: Curves.easeInOut,
+                                )
+                                .scaleXY(
+                                  begin: 1.0,
+                                  end: 1.04,
+                                  duration: Duration(
+                                    milliseconds:
+                                        1900 + widget.index * 110,
+                                  ),
+                                  curve: Curves.easeInOut,
+                                ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.reaction.label,
+                            style: TextStyle(
+                              fontSize: labelSize,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // 3. Particle burst
+                    IgnorePointer(
+                      child: AnimatedBuilder(
+                        animation: _burstCtrl,
+                        builder: (_, __) {
+                          if (_burstCtrl.value <= 0 ||
+                              _burstCtrl.value >= 1) {
+                            return const SizedBox.shrink();
+                          }
+
+                          return _MiniBurst(
+                            progress: _burstCtrl.value,
+                            color: accent,
+                            seed: widget.reaction.id.hashCode ^
+                                _burstNonce,
+                            amount: effectiveAmount,
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
               ),
 
-              // 3) Particle burst
-              IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: _burstCtrl,
-                  builder: (_, __) {
-                    if (_burstCtrl.value == 0) {
-                      return const SizedBox.shrink();
-                    }
-                    return _MiniBurst(
-                      progress: _burstCtrl.value,
-                      color: accent,
-                      seed: widget.reaction.id.hashCode,
-                    );
-                  },
-                ),
-              ),
+              // 4. Cooldown feedback
+              _buildCooldownMessage(),
             ],
           );
         },
@@ -685,59 +967,190 @@ class _ReactionButtonState extends State<_ReactionButton>
 // ──────────────────────────────────────────────────────────────
 // Mini particle burst
 // ──────────────────────────────────────────────────────────────
+
+
+// ──────────────────────────────────────────────────────────────
+// Celebratory Particle Burst
+// ──────────────────────────────────────────────────────────────
 class _MiniBurst extends StatelessWidget {
   const _MiniBurst({
     required this.progress,
     required this.color,
-    required this.seed,
+    required this.seed, required double amount,
   });
+
   final double progress;
   final Color color;
   final int seed;
 
   @override
   Widget build(BuildContext context) {
-    final rng = math.Random(seed);
-    return SizedBox(
-      width: 140,
-      height: 140,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          for (var i = 0; i < 16; i++) _buildParticle(rng, i),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildParticle(math.Random rng, int i) {
-    final angle = (i / 16) * 2 * math.pi + (rng.nextDouble() - 0.5) * 0.55;
-    final distance = 22 + rng.nextDouble() * 38;
-    final dx = math.cos(angle) * distance * progress;
-    final dy = math.sin(angle) * distance * progress - progress * 12;
-    final size = 3.0 + rng.nextDouble() * 4.5;
-    final opacity = (1 - progress).clamp(0.0, 1.0);
-    final isCircle = rng.nextBool();
-    final rot = (rng.nextDouble() - 0.5) * 6 * progress;
-
-    return Transform.translate(
-      offset: Offset(dx, dy),
-      child: Opacity(
-        opacity: opacity,
-        child: Transform.rotate(
-          angle: rot,
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              color: color,
-              shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: isCircle ? null : BorderRadius.circular(1.5),
-            ),
+    return RepaintBoundary(
+      child: SizedBox(
+        width: 180,
+        height: 180,
+        child: CustomPaint(
+          painter: _BurstPainter(
+            progress: progress.clamp(0.0, 1.0),
+            baseColor: color,
+            seed: seed,
           ),
         ),
       ),
     );
+  }
+}
+
+enum _ParticleType { circle, confetti, sparkle, streak }
+
+class _BurstPainter extends CustomPainter {
+  _BurstPainter({
+    required this.progress,
+    required this.baseColor,
+    required this.seed,
+  });
+
+  final double progress;
+  final Color baseColor;
+  final int seed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (progress <= 0.0 || progress >= 1.0) return;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final rng = math.Random(seed);
+
+    // Explosive outward curve (fast pop, gentle slow-down)
+    final burstEase = Curves.easeOutCubic.transform(progress);
+    // Gravity curve (accelerates downward over time)
+    final gravityOffset = math.pow(progress, 2.2) * 34.0;
+
+    // 1. Celebratory Shockwave Ring (fades out early)
+    if (progress < 0.55) {
+      final ringProgress = progress / 0.55;
+      final ringEase = Curves.easeOutQuad.transform(ringProgress);
+      final ringPaint = Paint()
+        ..color = baseColor.withValues(alpha: (1.0 - ringProgress) * 0.45)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (1.0 - ringProgress) * 3.5;
+
+      canvas.drawCircle(center, 12.0 + ringEase * 48.0, ringPaint);
+    }
+
+    // Build a lively palette from the base color
+    final hsl = HSLColor.fromColor(baseColor);
+    final palette = [
+      baseColor,
+      hsl.withLightness((hsl.lightness + 0.22).clamp(0.0, 1.0)).toColor(),
+      hsl.withLightness((hsl.lightness - 0.12).clamp(0.0, 1.0)).toColor(),
+      hsl.withHue((hsl.hue + 25) % 360).toColor(), // Subtle celebratory accent
+    ];
+
+    // 2. Render 36 dense particles
+    const particleCount = 36;
+    for (var i = 0; i < particleCount; i++) {
+      // Distribute evenly around 360° with organic jitter
+      final baseAngle = (i / particleCount) * 2 * math.pi;
+      final angle = baseAngle + (rng.nextDouble() - 0.5) * 0.45;
+
+      // Mix inner filler particles and outer high-velocity particles
+      final isOuter = i % 3 != 0;
+      final maxDist = isOuter
+          ? 42.0 + rng.nextDouble() * 44.0
+          : 14.0 + rng.nextDouble() * 32.0;
+
+      final dist = maxDist * burstEase;
+      final dx = center.dx + math.cos(angle) * dist;
+      final dy = center.dy + math.sin(angle) * dist - (burstEase * 14.0) + gravityOffset;
+
+      // Pop-in scale, then shrink gently at the very end
+      final scale = progress < 0.15
+          ? (progress / 0.15)
+          : (1.0 - math.pow(progress, 3) * 0.45);
+
+      // Hold full brightness longer before fading out
+      final opacity = progress < 0.65
+          ? 1.0
+          : (1.0 - ((progress - 0.65) / 0.35)).clamp(0.0, 1.0);
+
+      final particleColor = palette[rng.nextInt(palette.length)]
+          .withValues(alpha: opacity);
+
+      final type = _ParticleType.values[rng.nextInt(_ParticleType.values.length)];
+      final particleSize = (3.2 + rng.nextDouble() * 4.8) * scale;
+      final spin = (rng.nextDouble() - 0.5) * 8.0 * progress;
+
+      canvas.save();
+      canvas.translate(dx, dy);
+      canvas.rotate(angle + spin);
+
+      final paint = Paint()..color = particleColor;
+
+      switch (type) {
+        case _ParticleType.circle:
+          canvas.drawCircle(Offset.zero, particleSize * 0.55, paint);
+          break;
+
+        case _ParticleType.confetti:
+          // Fluttering rectangular confetti
+          final flutter = math.cos(progress * 14.0 + i);
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(
+                center: Offset.zero,
+                width: particleSize * 1.35,
+                height: (particleSize * 0.65 * flutter.abs()).clamp(1.5, particleSize),
+              ),
+              const Radius.circular(1.5),
+            ),
+            paint,
+          );
+          break;
+
+        case _ParticleType.sparkle:
+          // 4-point celebratory star
+          _drawStar(canvas, particleSize * 0.85, paint);
+          break;
+
+        case _ParticleType.streak:
+          // Fast-moving light trail aligned to travel angle
+          canvas.rotate(-spin); // Align strictly to trajectory
+          paint
+            ..strokeWidth = 2.0 * scale
+            ..strokeCap = StrokeCap.round;
+          final streakLen = (1.0 - progress) * 10.0;
+          canvas.drawLine(Offset(-streakLen, 0), Offset.zero, paint);
+          break;
+      }
+
+      canvas.restore();
+    }
+  }
+
+  void _drawStar(Canvas canvas, double radius, Paint paint) {
+    final path = Path();
+    final inner = radius * 0.32;
+    for (var i = 0; i < 8; i++) {
+      final r = i.isEven ? radius : inner;
+      final a = (i * math.pi) / 4;
+      final x = math.cos(a) * r;
+      final y = math.sin(a) * r;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BurstPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.baseColor != baseColor ||
+        oldDelegate.seed != seed;
   }
 }
 
