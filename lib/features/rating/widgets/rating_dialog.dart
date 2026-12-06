@@ -137,7 +137,7 @@ class _RatingDialogState extends ConsumerState<RatingDialog> {
             .read(ratedProjectIdsProvider)
             .asData
             ?.value
-            ?.contains(widget.project.id) ??
+            .contains(widget.project.id) ??
         false;
     if (alreadyRated) {
       setState(() {

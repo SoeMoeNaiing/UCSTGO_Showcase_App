@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/providers/showcase_providers.dart';
 import 'core/theme/app_theme.dart';
 import 'features/rating/project_rating_screen.dart';
+import 'features/marking/teacher_entry_screen.dart';
 import 'features/teacher/teacher_home_screen.dart';
 
 Future<void> main() async {
@@ -104,6 +105,18 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
 
   @override
   Widget build(BuildContext context) {
+    final teacherName = ref.watch(teacherNameProvider);
+
+    // First launch or after "Change name" → entry screen.
+    if (teacherName == null) {
+      return MaterialApp(
+        title: 'UCSTGO Teacher',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        home: const TeacherEntryScreen(),
+      );
+    }
+
     final router = ref.watch(teacherRouterProvider);
     return MaterialApp.router(
       title: 'UCSTGO Teacher',

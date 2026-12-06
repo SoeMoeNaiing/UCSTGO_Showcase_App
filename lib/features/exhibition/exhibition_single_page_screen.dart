@@ -13,13 +13,9 @@ import '../../core/widgets/exhibition_stage.dart';
 import '../feedback/feedback_controller.dart';
 import 'feedback_counts_store.dart';
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
 
 const Duration kCelebrationDuration = Duration(milliseconds: 1400);
 const Duration kSameReactionCooldown = Duration(seconds: 8);
-
-const String _kUcstLogoUrl =
-    'https://upload.wikimedia.org/wikipedia/en/5/5d/Logo_ucst.png';
 
 const String _kBrandFont = 'Poppins';
 
@@ -530,19 +526,19 @@ double amountFromThresholds(
 // ──────────────────────────────────────────────────────────────
 
 class _ReactionButton extends StatefulWidget {
+  final double amount = 1.0;
   const _ReactionButton({
+    
     required this.reaction,
     required this.index,
     required this.cooldownUntil,
     required this.onTap,
-    this.amount = 1.0,
   });
 
   final _Reaction reaction;
   final int index;
   final DateTime? cooldownUntil;
   final VoidCallback onTap;
-  final double amount;
 
   @override
   State<_ReactionButton> createState() => _ReactionButtonState();

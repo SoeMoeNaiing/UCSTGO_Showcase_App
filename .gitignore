@@ -75,3 +75,6 @@ _archived/
 *_sources.txt
 *_diagnostic.txt
 test_failures.txt
+project_snapshot.txt
+round*_sources.txt
+round*_diagnostic.txt

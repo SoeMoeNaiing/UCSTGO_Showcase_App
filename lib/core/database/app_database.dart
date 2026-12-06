@@ -6,7 +6,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [FeedbackEntries, ProjectRatings, ShowcaseProjects])
+@DriftDatabase(tables: [FeedbackEntries, ProjectRatings, ShowcaseProjects, ProjectMarks])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -31,6 +31,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (Migrator m, int from, int to) async {
       if (from < 2) {
         await m.createTable(showcaseProjects);
+      }
+      if (from < 3) {
+        await m.createTable(projectMarks);
       }
     },
   );
@@ -256,6 +259,144 @@ class AppDatabase extends _$AppDatabase {
             (t) => OrderingTerm(expression: t.title),
           ]))
         .watch();
+  }
+
+  // ───────────────────────────────────────────────────────────
+  // Project Marks (100-mark criteria-based evaluation)
+  // ───────────────────────────────────────────────────────────
+
+  Future<int> insertMark({
+    required String eventId,
+    required String teacherName,
+    required String projectId,
+    required String projectTitle,
+    required int c1,
+    required int c2,
+    required int c3,
+    required int c4,
+    required int c5,
+    required int c6,
+    required int c7,
+    required int c8,
+    required int total,
+    DateTime? createdAt,
+  }) {
+    return into(projectMarks).insert(
+      ProjectMarksCompanion.insert(
+        eventId: eventId,
+        teacherName: teacherName,
+        projectId: projectId,
+        projectTitle: projectTitle,
+        c1: Value(c1), c2: Value(c2), c3: Value(c3), c4: Value(c4),
+        c5: Value(c5), c6: Value(c6), c7: Value(c7), c8: Value(c8),
+        total: Value(total),
+        createdAt: createdAt ?? DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  Future<bool> insertMarkIfAbsent({
+    required String eventId,
+    required String teacherName,
+    required String projectId,
+    required String projectTitle,
+    required int c1,
+    required int c2,
+    required int c3,
+    required int c4,
+    required int c5,
+    required int c6,
+    required int c7,
+    required int c8,
+    required int total,
+    DateTime? createdAt,
+  }) async {
+    final existing = await (select(projectMarks)
+          ..where((t) =>
+              t.teacherName.equals(teacherName) & t.projectId.equals(projectId))
+          ..limit(1))
+        .getSingleOrNull();
+    if (existing != null) return false;
+    await insertMark(
+      eventId: eventId,
+      teacherName: teacherName,
+      projectId: projectId,
+      projectTitle: projectTitle,
+      c1: c1,
+      c2: c2,
+      c3: c3,
+      c4: c4,
+      c5: c5,
+      c6: c6,
+      c7: c7,
+      c8: c8,
+      total: total,
+      createdAt: createdAt,
+    );
+    return true;
+  }
+
+  Future<List<ProjectMark>> getUnsyncedMarks() {
+    return (select(projectMarks)..where((t) => t.synced.equals(false))).get();
+  }
+
+  Future<void> markMarksSynced(Iterable<String> eventIds) async {
+    final ids = eventIds.toList();
+    if (ids.isEmpty) return;
+    await (update(projectMarks)..where((t) => t.eventId.isIn(ids)))
+        .write(const ProjectMarksCompanion(synced: Value(true)));
+  }
+
+  Future<Set<String>> getMarkedProjectIds(String teacherName) async {
+    final rows = await (select(projectMarks)
+          ..where((t) => t.teacherName.equals(teacherName)))
+        .get();
+    return rows.map((r) => r.projectId).toSet();
+  }
+
+  Future<Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})>>
+      getMyMarks(String teacherName) async {
+    final rows = await (select(projectMarks)
+          ..where((t) => t.teacherName.equals(teacherName)))
+        .get();
+    return {
+      for (final r in rows)
+        r.projectId: (
+          total: r.total,
+          c1: r.c1, c2: r.c2, c3: r.c3, c4: r.c4,
+          c5: r.c5, c6: r.c6, c7: r.c7, c8: r.c8,
+        ),
+    };
+  }
+
+  Future<List<ProjectMark>> getAllMarksByTeacher(String teacherName) async {
+    return (select(projectMarks)
+          ..where((t) => t.teacherName.equals(teacherName))
+          ..orderBy([
+            (t) => OrderingTerm(
+                  expression: t.createdAt,
+                  mode: OrderingMode.desc,
+                ),
+          ]))
+        .get();
+  }
+
+  Future<Map<String, ({double avg, int count})>> getMarksSummary() async {
+    final rows = await select(projectMarks).get();
+    final grouped = <String, List<int>>{};
+    for (final r in rows) {
+      (grouped[r.projectId] ??= <int>[]).add(r.total);
+    }
+    return grouped.map((k, v) {
+      final sum = v.fold<int>(0, (a, b) => a + b);
+      return MapEntry(k, (avg: sum / v.length, count: v.length));
+    });
+  }
+
+  Future<int> deleteMyMarks(String teacherName) async {
+    return await (delete(projectMarks)
+          ..where((t) => t.teacherName.equals(teacherName)))
+        .go();
   }
 
   Future<List<String>> getActiveTracks() async {

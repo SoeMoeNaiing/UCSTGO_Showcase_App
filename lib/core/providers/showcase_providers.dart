@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/app_database.dart';
 import '../services/cooldown_service.dart';
 import '../services/device_id_service.dart';
+import '../services/teacher_identity_service.dart';
 import '../services/sheets_sync_service.dart';
 import '../theme/app_colors.dart';
 
@@ -330,3 +331,166 @@ double computeGlobalAvg(Map<String, ({double avg, int count})> summary) {
   }
   return totalCount > 0 ? totalScore / totalCount : 3.5;
 }
+
+// ───────────────────────────────────────────────────────────
+// Teacher identity + marks
+// ───────────────────────────────────────────────────────────
+
+final teacherIdentityServiceProvider =
+    Provider<TeacherIdentityService>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return TeacherIdentityService(prefs);
+});
+
+/// Current teacher name (from SharedPreferences). Null = not entered yet.
+final teacherNameProvider =
+    StateNotifierProvider<TeacherNameNotifier, String?>((ref) {
+  return TeacherNameNotifier(ref.watch(teacherIdentityServiceProvider));
+});
+
+class TeacherNameNotifier extends StateNotifier<String?> {
+  TeacherNameNotifier(this._service) : super(_service.currentName);
+  final TeacherIdentityService _service;
+
+  Future<void> set(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    await _service.setName(trimmed);
+    state = trimmed;
+  }
+
+  Future<void> clear() async {
+    await _service.clear();
+    state = null;
+  }
+}
+
+// ───────────────────────────────────────────────────────────
+// Marking state — teacher-scoped (not device-scoped)
+// ───────────────────────────────────────────────────────────
+
+final teacherMarkingStateProvider = FutureProvider.autoDispose<({
+  Set<String> markedIds,
+  Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})> myMarks,
+})>((ref) async {
+  final name = ref.watch(teacherNameProvider);
+  if (name == null) {
+    return (
+      markedIds: <String>{},
+      myMarks: <String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})>{},
+    );
+  }
+  final db = ref.watch(appDatabaseProvider);
+  final markedIds = await db.getMarkedProjectIds(name);
+  final myMarks = await db.getMyMarks(name);
+  return (markedIds: markedIds, myMarks: myMarks);
+});
+
+final allMarksSummaryProvider =
+    FutureProvider.autoDispose<Map<String, ({double avg, int count})>>(
+        (ref) async {
+  final db = ref.watch(appDatabaseProvider);
+  return db.getMarksSummary();
+});
+
+// ───────────────────────────────────────────────────────────
+// Download-all-marks availability (server-driven)
+// ───────────────────────────────────────────────────────────
+
+typedef TeacherCompletion = ({String name, int count, bool complete});
+
+/// Pulls `?action=teachers` from the sheet, checks whether every teacher
+/// who has submitted at least one mark has also covered every approved
+/// project. If so, "Download all" is available.
+///
+/// Returns:
+///   - allComplete: true only when every listed teacher has count >= totalProjects
+///   - teachers: list of {name, count, complete}
+///   - totalProjects: number of approved projects
+///   - ok: false if the network call failed
+final allMarksCompletionProvider = FutureProvider.autoDispose<({
+  bool ok,
+  bool allComplete,
+  List<TeacherCompletion> teachers,
+  int totalProjects,
+})>((ref) async {
+  final service = ref.watch(sheetsSyncServiceProvider);
+  final res = await service.pullTeacherCompletion();
+  if (res == null) {
+    return (
+      ok: false,
+      allComplete: false,
+      teachers: <TeacherCompletion>[],
+      totalProjects: 0,
+    );
+  }
+  final total = res.totalProjects;
+  final teachers = res.teachers
+      .map(
+        (t) => (
+          name: t.name,
+          count: t.count,
+          complete: total > 0 && t.count >= total,
+        ),
+      )
+      .toList();
+  final allComplete =
+      teachers.isNotEmpty && teachers.every((t) => t.complete);
+  return (
+    ok: true,
+    allComplete: allComplete,
+    teachers: teachers,
+    totalProjects: total,
+  );
+});
+
+// ───────────────────────────────────────────────────────────
+// Remote marks summary — aggregate across all teachers
+// ───────────────────────────────────────────────────────────
+
+const _kMarksCacheKey = 'remote_marks_summary_v1';
+
+class MarksRankingsCache {
+  MarksRankingsCache(this._prefs);
+  final SharedPreferences _prefs;
+
+  Map<String, ({double avg, int count})> read() {
+    final raw = _prefs.getString(_kMarksCacheKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return decoded.map((k, v) => MapEntry(k, (
+            avg: (v['avg'] as num).toDouble(),
+            count: (v['count'] as num).toInt(),
+          )));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> write(Map<String, ({double avg, int count})> data) async {
+    final m = data.map(
+      (k, v) => MapEntry(k, {'avg': v.avg, 'count': v.count}),
+    );
+    await _prefs.setString(_kMarksCacheKey, jsonEncode(m));
+  }
+}
+
+final marksRankingsCacheProvider = Provider<MarksRankingsCache>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return MarksRankingsCache(prefs);
+});
+
+/// Pulls aggregate marks rankings from the sheet, falls back to cache.
+/// Invalidate to force a fresh pull.
+final remoteMarksSummaryProvider = FutureProvider.autoDispose<
+    Map<String, ({double avg, int count})>>((ref) async {
+  final cache = ref.watch(marksRankingsCacheProvider);
+  final sync = ref.watch(sheetsSyncServiceProvider);
+  final fresh = await sync.pullMarksRankings();
+  if (fresh != null) {
+    await cache.write(fresh);
+    return fresh;
+  }
+  return cache.read();
+});

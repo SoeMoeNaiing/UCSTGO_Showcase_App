@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/services/csv_export_service.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
 const String _kUcstLogoUrl =
@@ -13,33 +14,25 @@ const String _kUcstLogoUrl =
 
 final _homeStatsProvider = FutureProvider.autoDispose<({
   Map<String, ({double avg, int count})> summary,
-  Set<String> rated,
+  Set<String> marked,
 })>((ref) async {
-  final db = ref.watch(appDatabaseProvider);
-  final deviceId =
-      await ref.read(deviceIdServiceProvider).getOrCreateDeviceId();
+  final marking = await ref.watch(teacherMarkingStateProvider.future);
 
-  // Both are SQLite reads (a few ms).
-  final rated = await db.getRatedProjectIds(deviceId);
-  final localSummary = await db.getRatingsSummary();
-
-  // Cache-first remote aggregate. If the network hasn't caught up yet,
-  // we still want the user to see *something* for the projects they
-  // just rated — otherwise they think the app ate their rating.
-  final remote = ref.watch(rankingsProvider);
-
-  // Merge strategy:
-  //   - Prefer remote (aggregate across devices).
-  //   - For any project not yet in remote (unsynced / first vote),
-  //     fall back to the local row so the user sees their action.
-  final merged = Map<String, ({double avg, int count})>.from(remote);
-  localSummary.forEach((pid, stat) {
-    if (!merged.containsKey(pid)) {
-      merged[pid] = stat;
+  // Try remote first (aggregate all teachers from sheet).
+  // Fall back to local marks if the network/cache is empty.
+  Map<String, ({double avg, int count})> summary;
+  try {
+    final remote = await ref.watch(remoteMarksSummaryProvider.future);
+    if (remote.isNotEmpty) {
+      summary = remote;
+    } else {
+      summary = await ref.watch(allMarksSummaryProvider.future);
     }
-  });
+  } catch (_) {
+    summary = await ref.watch(allMarksSummaryProvider.future);
+  }
 
-  return (summary: merged, rated: rated);
+  return (summary: summary, marked: marking.markedIds);
 });
 
 class TeacherHomeScreen extends ConsumerStatefulWidget {
@@ -75,6 +68,116 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
     });
   }
 
+  Future<void> _forceSync() async {
+    final service = ref.read(sheetsSyncServiceProvider);
+    if (!service.isConfigured) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Webhook URL not set. Pass --dart-define-from-file=dart_defines.json',
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Syncing…'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+    final report = await service.syncPending();
+    if (!mounted) return;
+    final msg = report.failedCount > 0
+        ? 'Synced ${report.syncedMarks} marks, ${report.syncedFeedback} feedback, ${report.syncedRatings} ratings. Failed: ${report.failedCount}'
+        : 'Synced ${report.syncedMarks} marks, ${report.syncedFeedback} feedback, ${report.syncedRatings} ratings. All good ✓';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 5),
+      ),
+    );
+    // Refresh rankings after push
+    ref.invalidate(remoteMarksSummaryProvider);
+    ref.invalidate(allMarksSummaryProvider);
+  }
+
+  Future<void> _downloadMyMarks() async {
+    final teacherName = ref.read(teacherNameProvider);
+    if (teacherName == null) return;
+    final db = ref.read(appDatabaseProvider);
+    final marks = await db.getAllMarksByTeacher(teacherName);
+    if (marks.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No marks yet — mark a project first.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+    final csv = CsvExportService.buildMyMarksCsv(marks);
+    final stamp = DateTime.now().toIso8601String().substring(0, 10);
+    final safeName = CsvExportService.safeFilenamePart(teacherName);
+    final path = await CsvExportService.saveCsv(
+      filename: 'ucstgo_my_marks_${safeName}_$stamp.csv',
+      csv: csv,
+    );
+    if (mounted && path != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Saved: $path'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  Future<void> _downloadAllMarks() async {
+    final service = ref.read(sheetsSyncServiceProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Fetching marks from sheet…'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+    final marks = await service.pullAllMarks();
+    if (!mounted) return;
+    if (marks == null || marks.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not fetch marks — check network.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    final csv = CsvExportService.buildAllMarksCsv(marks);
+    final stamp = DateTime.now().toIso8601String().substring(0, 10);
+    final path = await CsvExportService.saveCsv(
+      filename: 'ucstgo_all_marks_$stamp.csv',
+      csv: csv,
+    );
+    if (mounted && path != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Saved: $path'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   @override
   void dispose() {
     _refreshTimer?.cancel();
@@ -88,7 +191,7 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
 
     final summary = statsAsync.asData?.value.summary ??
         const <String, ({double avg, int count})>{};
-    final ratedIds = statsAsync.asData?.value.rated ?? const <String>{};
+    final ratedIds = statsAsync.asData?.value.marked ?? const <String>{};
 
     final total = projects.length;
     final rated = projects.where((p) => ratedIds.contains(p.id)).length;
@@ -138,29 +241,14 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
               color: AppColors.royalCobalt,
               onRefresh: () async {
                 try {
-                  // Fire-and-forget — sync can take many seconds if
-                  // there are multiple pending items. Don't block the
-                  // spinner on it.
-                  // ignore: discarded_futures
-                  ref.read(sheetsSyncServiceProvider).syncPending();
-
-                  // Await only the fast pull, with a hard timeout so
-                  // the spinner can never hang.
                   await ref
-                      .read(rankingsProvider.notifier)
-                      .refresh()
-                      .timeout(
-                        const Duration(seconds: 8),
-                        onTimeout: () {},
-                      );
-                } catch (_) {
-                  // Silent — spinner must always dismiss.
-                } finally {
-                  // Short delay so fast refreshes don't flicker.
-                  await Future<void>.delayed(
-                    const Duration(milliseconds: 350),
-                  );
-                }
+                      .read(sheetsSyncServiceProvider)
+                      .syncPending();
+                  ref.invalidate(remoteMarksSummaryProvider);
+                  ref.invalidate(allMarksSummaryProvider);
+                  ref.invalidate(teacherMarkingStateProvider);
+                  await ref.read(remoteMarksSummaryProvider.future);
+                } catch (_) {}
               },
               child: SingleChildScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -193,6 +281,14 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
                     allProjects: allOrdered,
                   ),
                   const SizedBox(height: 28),
+                  _DownloadButtons(
+                    teacherName: ref.watch(teacherNameProvider),
+                    onDownloadMine: _downloadMyMarks,
+                    onDownloadAll: _downloadAllMarks,
+                  ),
+                  const SizedBox(height: 10),
+                  _SyncButton(onSync: _forceSync),
+                  const SizedBox(height: 20),
                   const _Footer(),
                 ],
               ),
@@ -206,10 +302,11 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
 }
 
 // ──────────────────────────────────────────────────────────────
-class _BrandBar extends StatelessWidget {
+class _BrandBar extends ConsumerWidget {
   const _BrandBar();
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = ref.watch(teacherNameProvider) ?? '';
     return Row(
       children: [
         Container(
@@ -239,11 +336,11 @@ class _BrandBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'PROJECT EVALUATION',
                 style: TextStyle(
                   fontSize: 12,
@@ -252,10 +349,12 @@ class _BrandBar extends StatelessWidget {
                   letterSpacing: 1.4,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'UCSTGO · SHOWCASE 2025',
-                style: TextStyle(
+                name.isEmpty ? 'UCSTGO · SHOWCASE 2025' : 'Signed in as $name',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
@@ -265,8 +364,61 @@ class _BrandBar extends StatelessWidget {
             ],
           ),
         ),
+        if (name.isNotEmpty)
+          TextButton(
+            onPressed: () => _confirmChangeName(context, ref),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Change',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.royalCobalt,
+              ),
+            ),
+          ),
       ],
     );
+  }
+}
+
+Future<void> _confirmChangeName(BuildContext context, WidgetRef ref) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: const Text(
+        'Change teacher name?',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
+      content: const Text(
+        'Your marks are saved under your current name. '
+        'Entering a different name will show that teacher\'s marks instead.',
+        style: TextStyle(fontSize: 13, height: 1.4),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('CANCEL'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.royalCobalt,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: const Text('CHANGE'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed == true) {
+    await ref.read(teacherNameProvider.notifier).clear();
+    // Clear sets provider to null → TeacherApp rebuilds → entry screen.
   }
 }
 
@@ -926,6 +1078,214 @@ class _Footer extends StatelessWidget {
         fontWeight: FontWeight.w600,
         color: AppColors.textSecondary,
         letterSpacing: 1.4,
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Download buttons
+// ──────────────────────────────────────────────────────────────
+class _DownloadButtons extends ConsumerWidget {
+  const _DownloadButtons({
+    required this.teacherName,
+    required this.onDownloadMine,
+    required this.onDownloadAll,
+  });
+
+  final String? teacherName;
+  final Future<void> Function() onDownloadMine;
+  final Future<void> Function() onDownloadAll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final markingAsync = ref.watch(teacherMarkingStateProvider);
+    final myMarkCount =
+        markingAsync.asData?.value.myMarks.length ?? 0;
+    final canDownloadMine = myMarkCount > 0;
+
+    final completionAsync = ref.watch(allMarksCompletionProvider);
+    final completion = completionAsync.asData?.value;
+    final showAll = completion?.ok == true && completion?.allComplete == true;
+    final teacherCount = completion?.teachers.length ?? 0;
+    final totalProjects = completion?.totalProjects ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DownloadCard(
+          icon: Icons.person_rounded,
+          title: 'Download my marks',
+          subtitle: canDownloadMine
+              ? '$myMarkCount project${myMarkCount == 1 ? "" : "s"} marked'
+              : 'Mark at least one project first',
+          enabled: canDownloadMine,
+          onTap: onDownloadMine,
+        ),
+        if (showAll) ...[
+          const SizedBox(height: 10),
+          _DownloadCard(
+            icon: Icons.groups_rounded,
+            title: 'Download all teachers\' marks',
+            subtitle:
+                'All $teacherCount teachers complete · $totalProjects projects',
+            enabled: true,
+            onTap: onDownloadAll,
+            accent: AppColors.emeraldPop,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _DownloadCard extends StatelessWidget {
+  const _DownloadCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.enabled,
+    required this.onTap,
+    this.accent,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool enabled;
+  final Future<void> Function() onTap;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = enabled
+        ? (accent ?? AppColors.royalCobalt)
+        : AppColors.textSecondary;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: enabled ? () => onTap() : null,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: enabled
+                  ? color.withValues(alpha: 0.45)
+                  : AppColors.borderSubtle,
+              width: enabled ? 1.3 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: enabled ? 0.14 : 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: enabled
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.download_rounded,
+                size: 18,
+                color: enabled ? color : AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Sync now button
+// ──────────────────────────────────────────────────────────────
+class _SyncButton extends ConsumerWidget {
+  const _SyncButton({required this.onSync});
+  final Future<void> Function() onSync;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final service = ref.watch(sheetsSyncServiceProvider);
+    final configured = service.isConfigured;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: configured ? () => onSync() : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                configured ? Icons.sync_rounded : Icons.wifi_off_rounded,
+                size: 16,
+                color: configured
+                    ? AppColors.royalCobalt
+                    : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  configured
+                      ? 'Sync now (push to sheet)'
+                      : 'Webhook not configured',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: configured
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              if (configured)
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 14,
+                  color: AppColors.royalCobalt,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

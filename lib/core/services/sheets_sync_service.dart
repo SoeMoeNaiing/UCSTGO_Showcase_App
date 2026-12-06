@@ -10,19 +10,22 @@ class SyncReport {
   const SyncReport({
     required this.syncedFeedback,
     required this.syncedRatings,
+    required this.syncedMarks,
     required this.failedCount,
   });
 
   const SyncReport.empty()
     : syncedFeedback = 0,
       syncedRatings = 0,
+      syncedMarks = 0,
       failedCount = 0;
 
   final int syncedFeedback;
   final int syncedRatings;
+  final int syncedMarks;
   final int failedCount;
 
-  int get totalSynced => syncedFeedback + syncedRatings;
+  int get totalSynced => syncedFeedback + syncedRatings + syncedMarks;
 }
 
 class CatalogSyncResult {
@@ -111,9 +114,41 @@ class SheetsSyncService {
       await _db.markRatingsSynced(okRatingIds);
     }
 
+    // Marks — new criteria-based system
+    final pendingMarks = await _db.getUnsyncedMarks();
+    final okMarkIds = <String>[];
+    for (final item in pendingMarks) {
+      final sent = await _postPayload({
+        'type': 'mark',
+        'id': item.eventId,
+        'teacherName': item.teacherName,
+        'projectId': item.projectId,
+        'projectTitle': item.projectTitle,
+        'c1': item.c1,
+        'c2': item.c2,
+        'c3': item.c3,
+        'c4': item.c4,
+        'c5': item.c5,
+        'c6': item.c6,
+        'c7': item.c7,
+        'c8': item.c8,
+        'total': item.total,
+        'timestamp': item.createdAt.toIso8601String(),
+      });
+      if (sent) {
+        okMarkIds.add(item.eventId);
+      } else {
+        failedCount++;
+      }
+    }
+    if (okMarkIds.isNotEmpty) {
+      await _db.markMarksSynced(okMarkIds);
+    }
+
     return SyncReport(
       syncedFeedback: okFeedbackIds.length,
       syncedRatings: okRatingIds.length,
+      syncedMarks: okMarkIds.length,
       failedCount: failedCount,
     );
   }
@@ -231,6 +266,103 @@ class SheetsSyncService {
       final uri = base.replace(queryParameters: {
         ...base.queryParameters,
         'action': 'rankings',
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+        return null;
+      }
+      final raw = decoded['rankings'] as List<dynamic>? ?? const [];
+      final out = <String, ({double avg, int count})>{};
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final pid = (item['projectId'] ?? '').toString().trim();
+        final avg = (item['avg'] as num?)?.toDouble() ?? 0.0;
+        final count = (item['count'] as num?)?.toInt() ?? 0;
+        if (pid.isEmpty || count == 0) continue;
+        out[pid] = (avg: avg, count: count);
+      }
+      return out;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Pull every mark row from the sheet's Marks tab.
+  /// Returns null on network/config failure.
+  Future<List<Map<String, dynamic>>?> pullAllMarks() async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'allmarks',
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) return null;
+      final raw = decoded['marks'] as List<dynamic>? ?? const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Ask the sheet which teachers have submitted marks and how many each.
+  /// Returns null on network/config failure.
+  Future<({
+    List<({String name, int count})> teachers,
+    int totalProjects,
+  })?> pullTeacherCompletion() async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'teachers',
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+        return null;
+      }
+      final rawTeachers = decoded['teachers'] as List<dynamic>? ?? const [];
+      final teachers = rawTeachers
+          .whereType<Map>()
+          .map((m) => (
+                name: (m['name'] ?? '').toString().trim(),
+                count: (m['count'] as num?)?.toInt() ?? 0,
+              ))
+          .where((t) => t.name.isNotEmpty)
+          .toList();
+      final total = (decoded['totalProjects'] as num?)?.toInt() ?? 0;
+      return (teachers: teachers, totalProjects: total);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Pull aggregate marks rankings from the sheet (all teachers).
+  /// Returns null on network/config failure.
+  Future<Map<String, ({double avg, int count})>?> pullMarksRankings() async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'marksrankings',
       });
       final response = await _http
           .get(uri, headers: const {'Accept': 'application/json'})

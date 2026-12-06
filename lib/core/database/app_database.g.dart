@@ -1682,6 +1682,842 @@ class ShowcaseProjectsCompanion extends UpdateCompanion<ShowcaseProjectRow> {
   }
 }
 
+class $ProjectMarksTable extends ProjectMarks
+    with TableInfo<$ProjectMarksTable, ProjectMark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProjectMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _teacherNameMeta = const VerificationMeta(
+    'teacherName',
+  );
+  @override
+  late final GeneratedColumn<String> teacherName = GeneratedColumn<String>(
+    'teacher_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectIdMeta = const VerificationMeta(
+    'projectId',
+  );
+  @override
+  late final GeneratedColumn<String> projectId = GeneratedColumn<String>(
+    'project_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _projectTitleMeta = const VerificationMeta(
+    'projectTitle',
+  );
+  @override
+  late final GeneratedColumn<String> projectTitle = GeneratedColumn<String>(
+    'project_title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _c1Meta = const VerificationMeta('c1');
+  @override
+  late final GeneratedColumn<int> c1 = GeneratedColumn<int>(
+    'c1',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c2Meta = const VerificationMeta('c2');
+  @override
+  late final GeneratedColumn<int> c2 = GeneratedColumn<int>(
+    'c2',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c3Meta = const VerificationMeta('c3');
+  @override
+  late final GeneratedColumn<int> c3 = GeneratedColumn<int>(
+    'c3',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c4Meta = const VerificationMeta('c4');
+  @override
+  late final GeneratedColumn<int> c4 = GeneratedColumn<int>(
+    'c4',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c5Meta = const VerificationMeta('c5');
+  @override
+  late final GeneratedColumn<int> c5 = GeneratedColumn<int>(
+    'c5',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c6Meta = const VerificationMeta('c6');
+  @override
+  late final GeneratedColumn<int> c6 = GeneratedColumn<int>(
+    'c6',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c7Meta = const VerificationMeta('c7');
+  @override
+  late final GeneratedColumn<int> c7 = GeneratedColumn<int>(
+    'c7',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _c8Meta = const VerificationMeta('c8');
+  @override
+  late final GeneratedColumn<int> c8 = GeneratedColumn<int>(
+    'c8',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalMeta = const VerificationMeta('total');
+  @override
+  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+    'total',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncedMeta = const VerificationMeta('synced');
+  @override
+  late final GeneratedColumn<bool> synced = GeneratedColumn<bool>(
+    'synced',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("synced" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    eventId,
+    teacherName,
+    projectId,
+    projectTitle,
+    c1,
+    c2,
+    c3,
+    c4,
+    c5,
+    c6,
+    c7,
+    c8,
+    total,
+    createdAt,
+    synced,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'project_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProjectMark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('teacher_name')) {
+      context.handle(
+        _teacherNameMeta,
+        teacherName.isAcceptableOrUnknown(
+          data['teacher_name']!,
+          _teacherNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_teacherNameMeta);
+    }
+    if (data.containsKey('project_id')) {
+      context.handle(
+        _projectIdMeta,
+        projectId.isAcceptableOrUnknown(data['project_id']!, _projectIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_projectIdMeta);
+    }
+    if (data.containsKey('project_title')) {
+      context.handle(
+        _projectTitleMeta,
+        projectTitle.isAcceptableOrUnknown(
+          data['project_title']!,
+          _projectTitleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_projectTitleMeta);
+    }
+    if (data.containsKey('c1')) {
+      context.handle(_c1Meta, c1.isAcceptableOrUnknown(data['c1']!, _c1Meta));
+    }
+    if (data.containsKey('c2')) {
+      context.handle(_c2Meta, c2.isAcceptableOrUnknown(data['c2']!, _c2Meta));
+    }
+    if (data.containsKey('c3')) {
+      context.handle(_c3Meta, c3.isAcceptableOrUnknown(data['c3']!, _c3Meta));
+    }
+    if (data.containsKey('c4')) {
+      context.handle(_c4Meta, c4.isAcceptableOrUnknown(data['c4']!, _c4Meta));
+    }
+    if (data.containsKey('c5')) {
+      context.handle(_c5Meta, c5.isAcceptableOrUnknown(data['c5']!, _c5Meta));
+    }
+    if (data.containsKey('c6')) {
+      context.handle(_c6Meta, c6.isAcceptableOrUnknown(data['c6']!, _c6Meta));
+    }
+    if (data.containsKey('c7')) {
+      context.handle(_c7Meta, c7.isAcceptableOrUnknown(data['c7']!, _c7Meta));
+    }
+    if (data.containsKey('c8')) {
+      context.handle(_c8Meta, c8.isAcceptableOrUnknown(data['c8']!, _c8Meta));
+    }
+    if (data.containsKey('total')) {
+      context.handle(
+        _totalMeta,
+        total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('synced')) {
+      context.handle(
+        _syncedMeta,
+        synced.isAcceptableOrUnknown(data['synced']!, _syncedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ProjectMark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProjectMark(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
+      teacherName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}teacher_name'],
+      )!,
+      projectId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_id'],
+      )!,
+      projectTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}project_title'],
+      )!,
+      c1: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c1'],
+      )!,
+      c2: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c2'],
+      )!,
+      c3: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c3'],
+      )!,
+      c4: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c4'],
+      )!,
+      c5: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c5'],
+      )!,
+      c6: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c6'],
+      )!,
+      c7: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c7'],
+      )!,
+      c8: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}c8'],
+      )!,
+      total: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      synced: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}synced'],
+      )!,
+    );
+  }
+
+  @override
+  $ProjectMarksTable createAlias(String alias) {
+    return $ProjectMarksTable(attachedDatabase, alias);
+  }
+}
+
+class ProjectMark extends DataClass implements Insertable<ProjectMark> {
+  final int id;
+  final String eventId;
+  final String teacherName;
+  final String projectId;
+  final String projectTitle;
+  final int c1;
+  final int c2;
+  final int c3;
+  final int c4;
+  final int c5;
+  final int c6;
+  final int c7;
+  final int c8;
+  final int total;
+  final DateTime createdAt;
+  final bool synced;
+  const ProjectMark({
+    required this.id,
+    required this.eventId,
+    required this.teacherName,
+    required this.projectId,
+    required this.projectTitle,
+    required this.c1,
+    required this.c2,
+    required this.c3,
+    required this.c4,
+    required this.c5,
+    required this.c6,
+    required this.c7,
+    required this.c8,
+    required this.total,
+    required this.createdAt,
+    required this.synced,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['event_id'] = Variable<String>(eventId);
+    map['teacher_name'] = Variable<String>(teacherName);
+    map['project_id'] = Variable<String>(projectId);
+    map['project_title'] = Variable<String>(projectTitle);
+    map['c1'] = Variable<int>(c1);
+    map['c2'] = Variable<int>(c2);
+    map['c3'] = Variable<int>(c3);
+    map['c4'] = Variable<int>(c4);
+    map['c5'] = Variable<int>(c5);
+    map['c6'] = Variable<int>(c6);
+    map['c7'] = Variable<int>(c7);
+    map['c8'] = Variable<int>(c8);
+    map['total'] = Variable<int>(total);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['synced'] = Variable<bool>(synced);
+    return map;
+  }
+
+  ProjectMarksCompanion toCompanion(bool nullToAbsent) {
+    return ProjectMarksCompanion(
+      id: Value(id),
+      eventId: Value(eventId),
+      teacherName: Value(teacherName),
+      projectId: Value(projectId),
+      projectTitle: Value(projectTitle),
+      c1: Value(c1),
+      c2: Value(c2),
+      c3: Value(c3),
+      c4: Value(c4),
+      c5: Value(c5),
+      c6: Value(c6),
+      c7: Value(c7),
+      c8: Value(c8),
+      total: Value(total),
+      createdAt: Value(createdAt),
+      synced: Value(synced),
+    );
+  }
+
+  factory ProjectMark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProjectMark(
+      id: serializer.fromJson<int>(json['id']),
+      eventId: serializer.fromJson<String>(json['eventId']),
+      teacherName: serializer.fromJson<String>(json['teacherName']),
+      projectId: serializer.fromJson<String>(json['projectId']),
+      projectTitle: serializer.fromJson<String>(json['projectTitle']),
+      c1: serializer.fromJson<int>(json['c1']),
+      c2: serializer.fromJson<int>(json['c2']),
+      c3: serializer.fromJson<int>(json['c3']),
+      c4: serializer.fromJson<int>(json['c4']),
+      c5: serializer.fromJson<int>(json['c5']),
+      c6: serializer.fromJson<int>(json['c6']),
+      c7: serializer.fromJson<int>(json['c7']),
+      c8: serializer.fromJson<int>(json['c8']),
+      total: serializer.fromJson<int>(json['total']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      synced: serializer.fromJson<bool>(json['synced']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'eventId': serializer.toJson<String>(eventId),
+      'teacherName': serializer.toJson<String>(teacherName),
+      'projectId': serializer.toJson<String>(projectId),
+      'projectTitle': serializer.toJson<String>(projectTitle),
+      'c1': serializer.toJson<int>(c1),
+      'c2': serializer.toJson<int>(c2),
+      'c3': serializer.toJson<int>(c3),
+      'c4': serializer.toJson<int>(c4),
+      'c5': serializer.toJson<int>(c5),
+      'c6': serializer.toJson<int>(c6),
+      'c7': serializer.toJson<int>(c7),
+      'c8': serializer.toJson<int>(c8),
+      'total': serializer.toJson<int>(total),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'synced': serializer.toJson<bool>(synced),
+    };
+  }
+
+  ProjectMark copyWith({
+    int? id,
+    String? eventId,
+    String? teacherName,
+    String? projectId,
+    String? projectTitle,
+    int? c1,
+    int? c2,
+    int? c3,
+    int? c4,
+    int? c5,
+    int? c6,
+    int? c7,
+    int? c8,
+    int? total,
+    DateTime? createdAt,
+    bool? synced,
+  }) => ProjectMark(
+    id: id ?? this.id,
+    eventId: eventId ?? this.eventId,
+    teacherName: teacherName ?? this.teacherName,
+    projectId: projectId ?? this.projectId,
+    projectTitle: projectTitle ?? this.projectTitle,
+    c1: c1 ?? this.c1,
+    c2: c2 ?? this.c2,
+    c3: c3 ?? this.c3,
+    c4: c4 ?? this.c4,
+    c5: c5 ?? this.c5,
+    c6: c6 ?? this.c6,
+    c7: c7 ?? this.c7,
+    c8: c8 ?? this.c8,
+    total: total ?? this.total,
+    createdAt: createdAt ?? this.createdAt,
+    synced: synced ?? this.synced,
+  );
+  ProjectMark copyWithCompanion(ProjectMarksCompanion data) {
+    return ProjectMark(
+      id: data.id.present ? data.id.value : this.id,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      teacherName: data.teacherName.present
+          ? data.teacherName.value
+          : this.teacherName,
+      projectId: data.projectId.present ? data.projectId.value : this.projectId,
+      projectTitle: data.projectTitle.present
+          ? data.projectTitle.value
+          : this.projectTitle,
+      c1: data.c1.present ? data.c1.value : this.c1,
+      c2: data.c2.present ? data.c2.value : this.c2,
+      c3: data.c3.present ? data.c3.value : this.c3,
+      c4: data.c4.present ? data.c4.value : this.c4,
+      c5: data.c5.present ? data.c5.value : this.c5,
+      c6: data.c6.present ? data.c6.value : this.c6,
+      c7: data.c7.present ? data.c7.value : this.c7,
+      c8: data.c8.present ? data.c8.value : this.c8,
+      total: data.total.present ? data.total.value : this.total,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      synced: data.synced.present ? data.synced.value : this.synced,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMark(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('teacherName: $teacherName, ')
+          ..write('projectId: $projectId, ')
+          ..write('projectTitle: $projectTitle, ')
+          ..write('c1: $c1, ')
+          ..write('c2: $c2, ')
+          ..write('c3: $c3, ')
+          ..write('c4: $c4, ')
+          ..write('c5: $c5, ')
+          ..write('c6: $c6, ')
+          ..write('c7: $c7, ')
+          ..write('c8: $c8, ')
+          ..write('total: $total, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('synced: $synced')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    eventId,
+    teacherName,
+    projectId,
+    projectTitle,
+    c1,
+    c2,
+    c3,
+    c4,
+    c5,
+    c6,
+    c7,
+    c8,
+    total,
+    createdAt,
+    synced,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProjectMark &&
+          other.id == this.id &&
+          other.eventId == this.eventId &&
+          other.teacherName == this.teacherName &&
+          other.projectId == this.projectId &&
+          other.projectTitle == this.projectTitle &&
+          other.c1 == this.c1 &&
+          other.c2 == this.c2 &&
+          other.c3 == this.c3 &&
+          other.c4 == this.c4 &&
+          other.c5 == this.c5 &&
+          other.c6 == this.c6 &&
+          other.c7 == this.c7 &&
+          other.c8 == this.c8 &&
+          other.total == this.total &&
+          other.createdAt == this.createdAt &&
+          other.synced == this.synced);
+}
+
+class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
+  final Value<int> id;
+  final Value<String> eventId;
+  final Value<String> teacherName;
+  final Value<String> projectId;
+  final Value<String> projectTitle;
+  final Value<int> c1;
+  final Value<int> c2;
+  final Value<int> c3;
+  final Value<int> c4;
+  final Value<int> c5;
+  final Value<int> c6;
+  final Value<int> c7;
+  final Value<int> c8;
+  final Value<int> total;
+  final Value<DateTime> createdAt;
+  final Value<bool> synced;
+  const ProjectMarksCompanion({
+    this.id = const Value.absent(),
+    this.eventId = const Value.absent(),
+    this.teacherName = const Value.absent(),
+    this.projectId = const Value.absent(),
+    this.projectTitle = const Value.absent(),
+    this.c1 = const Value.absent(),
+    this.c2 = const Value.absent(),
+    this.c3 = const Value.absent(),
+    this.c4 = const Value.absent(),
+    this.c5 = const Value.absent(),
+    this.c6 = const Value.absent(),
+    this.c7 = const Value.absent(),
+    this.c8 = const Value.absent(),
+    this.total = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.synced = const Value.absent(),
+  });
+  ProjectMarksCompanion.insert({
+    this.id = const Value.absent(),
+    required String eventId,
+    required String teacherName,
+    required String projectId,
+    required String projectTitle,
+    this.c1 = const Value.absent(),
+    this.c2 = const Value.absent(),
+    this.c3 = const Value.absent(),
+    this.c4 = const Value.absent(),
+    this.c5 = const Value.absent(),
+    this.c6 = const Value.absent(),
+    this.c7 = const Value.absent(),
+    this.c8 = const Value.absent(),
+    this.total = const Value.absent(),
+    required DateTime createdAt,
+    this.synced = const Value.absent(),
+  }) : eventId = Value(eventId),
+       teacherName = Value(teacherName),
+       projectId = Value(projectId),
+       projectTitle = Value(projectTitle),
+       createdAt = Value(createdAt);
+  static Insertable<ProjectMark> custom({
+    Expression<int>? id,
+    Expression<String>? eventId,
+    Expression<String>? teacherName,
+    Expression<String>? projectId,
+    Expression<String>? projectTitle,
+    Expression<int>? c1,
+    Expression<int>? c2,
+    Expression<int>? c3,
+    Expression<int>? c4,
+    Expression<int>? c5,
+    Expression<int>? c6,
+    Expression<int>? c7,
+    Expression<int>? c8,
+    Expression<int>? total,
+    Expression<DateTime>? createdAt,
+    Expression<bool>? synced,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (eventId != null) 'event_id': eventId,
+      if (teacherName != null) 'teacher_name': teacherName,
+      if (projectId != null) 'project_id': projectId,
+      if (projectTitle != null) 'project_title': projectTitle,
+      if (c1 != null) 'c1': c1,
+      if (c2 != null) 'c2': c2,
+      if (c3 != null) 'c3': c3,
+      if (c4 != null) 'c4': c4,
+      if (c5 != null) 'c5': c5,
+      if (c6 != null) 'c6': c6,
+      if (c7 != null) 'c7': c7,
+      if (c8 != null) 'c8': c8,
+      if (total != null) 'total': total,
+      if (createdAt != null) 'created_at': createdAt,
+      if (synced != null) 'synced': synced,
+    });
+  }
+
+  ProjectMarksCompanion copyWith({
+    Value<int>? id,
+    Value<String>? eventId,
+    Value<String>? teacherName,
+    Value<String>? projectId,
+    Value<String>? projectTitle,
+    Value<int>? c1,
+    Value<int>? c2,
+    Value<int>? c3,
+    Value<int>? c4,
+    Value<int>? c5,
+    Value<int>? c6,
+    Value<int>? c7,
+    Value<int>? c8,
+    Value<int>? total,
+    Value<DateTime>? createdAt,
+    Value<bool>? synced,
+  }) {
+    return ProjectMarksCompanion(
+      id: id ?? this.id,
+      eventId: eventId ?? this.eventId,
+      teacherName: teacherName ?? this.teacherName,
+      projectId: projectId ?? this.projectId,
+      projectTitle: projectTitle ?? this.projectTitle,
+      c1: c1 ?? this.c1,
+      c2: c2 ?? this.c2,
+      c3: c3 ?? this.c3,
+      c4: c4 ?? this.c4,
+      c5: c5 ?? this.c5,
+      c6: c6 ?? this.c6,
+      c7: c7 ?? this.c7,
+      c8: c8 ?? this.c8,
+      total: total ?? this.total,
+      createdAt: createdAt ?? this.createdAt,
+      synced: synced ?? this.synced,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (teacherName.present) {
+      map['teacher_name'] = Variable<String>(teacherName.value);
+    }
+    if (projectId.present) {
+      map['project_id'] = Variable<String>(projectId.value);
+    }
+    if (projectTitle.present) {
+      map['project_title'] = Variable<String>(projectTitle.value);
+    }
+    if (c1.present) {
+      map['c1'] = Variable<int>(c1.value);
+    }
+    if (c2.present) {
+      map['c2'] = Variable<int>(c2.value);
+    }
+    if (c3.present) {
+      map['c3'] = Variable<int>(c3.value);
+    }
+    if (c4.present) {
+      map['c4'] = Variable<int>(c4.value);
+    }
+    if (c5.present) {
+      map['c5'] = Variable<int>(c5.value);
+    }
+    if (c6.present) {
+      map['c6'] = Variable<int>(c6.value);
+    }
+    if (c7.present) {
+      map['c7'] = Variable<int>(c7.value);
+    }
+    if (c8.present) {
+      map['c8'] = Variable<int>(c8.value);
+    }
+    if (total.present) {
+      map['total'] = Variable<int>(total.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (synced.present) {
+      map['synced'] = Variable<bool>(synced.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProjectMarksCompanion(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('teacherName: $teacherName, ')
+          ..write('projectId: $projectId, ')
+          ..write('projectTitle: $projectTitle, ')
+          ..write('c1: $c1, ')
+          ..write('c2: $c2, ')
+          ..write('c3: $c3, ')
+          ..write('c4: $c4, ')
+          ..write('c5: $c5, ')
+          ..write('c6: $c6, ')
+          ..write('c7: $c7, ')
+          ..write('c8: $c8, ')
+          ..write('total: $total, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('synced: $synced')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1692,6 +2528,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ShowcaseProjectsTable showcaseProjects = $ShowcaseProjectsTable(
     this,
   );
+  late final $ProjectMarksTable projectMarks = $ProjectMarksTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1700,6 +2537,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     feedbackEntries,
     projectRatings,
     showcaseProjects,
+    projectMarks,
   ];
 }
 
@@ -2579,6 +3417,422 @@ typedef $$ShowcaseProjectsTableProcessedTableManager =
       ShowcaseProjectRow,
       PrefetchHooks Function()
     >;
+typedef $$ProjectMarksTableCreateCompanionBuilder =
+    ProjectMarksCompanion Function({
+      Value<int> id,
+      required String eventId,
+      required String teacherName,
+      required String projectId,
+      required String projectTitle,
+      Value<int> c1,
+      Value<int> c2,
+      Value<int> c3,
+      Value<int> c4,
+      Value<int> c5,
+      Value<int> c6,
+      Value<int> c7,
+      Value<int> c8,
+      Value<int> total,
+      required DateTime createdAt,
+      Value<bool> synced,
+    });
+typedef $$ProjectMarksTableUpdateCompanionBuilder =
+    ProjectMarksCompanion Function({
+      Value<int> id,
+      Value<String> eventId,
+      Value<String> teacherName,
+      Value<String> projectId,
+      Value<String> projectTitle,
+      Value<int> c1,
+      Value<int> c2,
+      Value<int> c3,
+      Value<int> c4,
+      Value<int> c5,
+      Value<int> c6,
+      Value<int> c7,
+      Value<int> c8,
+      Value<int> total,
+      Value<DateTime> createdAt,
+      Value<bool> synced,
+    });
+
+class $$ProjectMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $ProjectMarksTable> {
+  $$ProjectMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventId => $composableBuilder(
+    column: $table.eventId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teacherName => $composableBuilder(
+    column: $table.teacherName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get projectTitle => $composableBuilder(
+    column: $table.projectTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c1 => $composableBuilder(
+    column: $table.c1,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c2 => $composableBuilder(
+    column: $table.c2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c3 => $composableBuilder(
+    column: $table.c3,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c4 => $composableBuilder(
+    column: $table.c4,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c5 => $composableBuilder(
+    column: $table.c5,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c6 => $composableBuilder(
+    column: $table.c6,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c7 => $composableBuilder(
+    column: $table.c7,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get c8 => $composableBuilder(
+    column: $table.c8,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProjectMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProjectMarksTable> {
+  $$ProjectMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventId => $composableBuilder(
+    column: $table.eventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teacherName => $composableBuilder(
+    column: $table.teacherName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectId => $composableBuilder(
+    column: $table.projectId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get projectTitle => $composableBuilder(
+    column: $table.projectTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c1 => $composableBuilder(
+    column: $table.c1,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c2 => $composableBuilder(
+    column: $table.c2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c3 => $composableBuilder(
+    column: $table.c3,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c4 => $composableBuilder(
+    column: $table.c4,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c5 => $composableBuilder(
+    column: $table.c5,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c6 => $composableBuilder(
+    column: $table.c6,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c7 => $composableBuilder(
+    column: $table.c7,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get c8 => $composableBuilder(
+    column: $table.c8,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get total => $composableBuilder(
+    column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get synced => $composableBuilder(
+    column: $table.synced,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProjectMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProjectMarksTable> {
+  $$ProjectMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get eventId =>
+      $composableBuilder(column: $table.eventId, builder: (column) => column);
+
+  GeneratedColumn<String> get teacherName => $composableBuilder(
+    column: $table.teacherName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get projectId =>
+      $composableBuilder(column: $table.projectId, builder: (column) => column);
+
+  GeneratedColumn<String> get projectTitle => $composableBuilder(
+    column: $table.projectTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get c1 =>
+      $composableBuilder(column: $table.c1, builder: (column) => column);
+
+  GeneratedColumn<int> get c2 =>
+      $composableBuilder(column: $table.c2, builder: (column) => column);
+
+  GeneratedColumn<int> get c3 =>
+      $composableBuilder(column: $table.c3, builder: (column) => column);
+
+  GeneratedColumn<int> get c4 =>
+      $composableBuilder(column: $table.c4, builder: (column) => column);
+
+  GeneratedColumn<int> get c5 =>
+      $composableBuilder(column: $table.c5, builder: (column) => column);
+
+  GeneratedColumn<int> get c6 =>
+      $composableBuilder(column: $table.c6, builder: (column) => column);
+
+  GeneratedColumn<int> get c7 =>
+      $composableBuilder(column: $table.c7, builder: (column) => column);
+
+  GeneratedColumn<int> get c8 =>
+      $composableBuilder(column: $table.c8, builder: (column) => column);
+
+  GeneratedColumn<int> get total =>
+      $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get synced =>
+      $composableBuilder(column: $table.synced, builder: (column) => column);
+}
+
+class $$ProjectMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProjectMarksTable,
+          ProjectMark,
+          $$ProjectMarksTableFilterComposer,
+          $$ProjectMarksTableOrderingComposer,
+          $$ProjectMarksTableAnnotationComposer,
+          $$ProjectMarksTableCreateCompanionBuilder,
+          $$ProjectMarksTableUpdateCompanionBuilder,
+          (
+            ProjectMark,
+            BaseReferences<_$AppDatabase, $ProjectMarksTable, ProjectMark>,
+          ),
+          ProjectMark,
+          PrefetchHooks Function()
+        > {
+  $$ProjectMarksTableTableManager(_$AppDatabase db, $ProjectMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProjectMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProjectMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProjectMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> eventId = const Value.absent(),
+                Value<String> teacherName = const Value.absent(),
+                Value<String> projectId = const Value.absent(),
+                Value<String> projectTitle = const Value.absent(),
+                Value<int> c1 = const Value.absent(),
+                Value<int> c2 = const Value.absent(),
+                Value<int> c3 = const Value.absent(),
+                Value<int> c4 = const Value.absent(),
+                Value<int> c5 = const Value.absent(),
+                Value<int> c6 = const Value.absent(),
+                Value<int> c7 = const Value.absent(),
+                Value<int> c8 = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> synced = const Value.absent(),
+              }) => ProjectMarksCompanion(
+                id: id,
+                eventId: eventId,
+                teacherName: teacherName,
+                projectId: projectId,
+                projectTitle: projectTitle,
+                c1: c1,
+                c2: c2,
+                c3: c3,
+                c4: c4,
+                c5: c5,
+                c6: c6,
+                c7: c7,
+                c8: c8,
+                total: total,
+                createdAt: createdAt,
+                synced: synced,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String eventId,
+                required String teacherName,
+                required String projectId,
+                required String projectTitle,
+                Value<int> c1 = const Value.absent(),
+                Value<int> c2 = const Value.absent(),
+                Value<int> c3 = const Value.absent(),
+                Value<int> c4 = const Value.absent(),
+                Value<int> c5 = const Value.absent(),
+                Value<int> c6 = const Value.absent(),
+                Value<int> c7 = const Value.absent(),
+                Value<int> c8 = const Value.absent(),
+                Value<int> total = const Value.absent(),
+                required DateTime createdAt,
+                Value<bool> synced = const Value.absent(),
+              }) => ProjectMarksCompanion.insert(
+                id: id,
+                eventId: eventId,
+                teacherName: teacherName,
+                projectId: projectId,
+                projectTitle: projectTitle,
+                c1: c1,
+                c2: c2,
+                c3: c3,
+                c4: c4,
+                c5: c5,
+                c6: c6,
+                c7: c7,
+                c8: c8,
+                total: total,
+                createdAt: createdAt,
+                synced: synced,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProjectMarksTable, ProjectMark>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ProjectMarksTable,
+                    ProjectMark
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProjectMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProjectMarksTable,
+      ProjectMark,
+      $$ProjectMarksTableFilterComposer,
+      $$ProjectMarksTableOrderingComposer,
+      $$ProjectMarksTableAnnotationComposer,
+      $$ProjectMarksTableCreateCompanionBuilder,
+      $$ProjectMarksTableUpdateCompanionBuilder,
+      (
+        ProjectMark,
+        BaseReferences<_$AppDatabase, $ProjectMarksTable, ProjectMark>,
+      ),
+      ProjectMark,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2589,4 +3843,6 @@ class $AppDatabaseManager {
       $$ProjectRatingsTableTableManager(_db, _db.projectRatings);
   $$ShowcaseProjectsTableTableManager get showcaseProjects =>
       $$ShowcaseProjectsTableTableManager(_db, _db.showcaseProjects);
+  $$ProjectMarksTableTableManager get projectMarks =>
+      $$ProjectMarksTableTableManager(_db, _db.projectMarks);
 }
