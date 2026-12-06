@@ -386,62 +386,13 @@ final teacherMarkingStateProvider = FutureProvider.autoDispose<({
   return (markedIds: markedIds, myMarks: myMarks);
 });
 
+/// Aggregate marks summary from THIS device only (SQLite).
+/// Use remoteMarksSummaryProvider for cross-teacher aggregate.
 final allMarksSummaryProvider =
     FutureProvider.autoDispose<Map<String, ({double avg, int count})>>(
         (ref) async {
   final db = ref.watch(appDatabaseProvider);
   return db.getMarksSummary();
-});
-
-// ───────────────────────────────────────────────────────────
-// Download-all-marks availability (server-driven)
-// ───────────────────────────────────────────────────────────
-
-typedef TeacherCompletion = ({String name, int count, bool complete});
-
-/// Pulls `?action=teachers` from the sheet, checks whether every teacher
-/// who has submitted at least one mark has also covered every approved
-/// project. If so, "Download all" is available.
-///
-/// Returns:
-///   - allComplete: true only when every listed teacher has count >= totalProjects
-///   - teachers: list of {name, count, complete}
-///   - totalProjects: number of approved projects
-///   - ok: false if the network call failed
-final allMarksCompletionProvider = FutureProvider.autoDispose<({
-  bool ok,
-  bool allComplete,
-  List<TeacherCompletion> teachers,
-  int totalProjects,
-})>((ref) async {
-  final service = ref.watch(sheetsSyncServiceProvider);
-  final res = await service.pullTeacherCompletion();
-  if (res == null) {
-    return (
-      ok: false,
-      allComplete: false,
-      teachers: <TeacherCompletion>[],
-      totalProjects: 0,
-    );
-  }
-  final total = res.totalProjects;
-  final teachers = res.teachers
-      .map(
-        (t) => (
-          name: t.name,
-          count: t.count,
-          complete: total > 0 && t.count >= total,
-        ),
-      )
-      .toList();
-  final allComplete =
-      teachers.isNotEmpty && teachers.every((t) => t.complete);
-  return (
-    ok: true,
-    allComplete: allComplete,
-    teachers: teachers,
-    totalProjects: total,
-  );
 });
 
 // ───────────────────────────────────────────────────────────
@@ -493,4 +444,46 @@ final remoteMarksSummaryProvider = FutureProvider.autoDispose<
     return fresh;
   }
   return cache.read();
+});
+
+// ───────────────────────────────────────────────────────────
+// Teacher completion — for "Download all" button
+// ───────────────────────────────────────────────────────────
+
+typedef TeacherCompletion = ({String name, int count, bool complete});
+
+final allMarksCompletionProvider = FutureProvider.autoDispose<({
+  bool ok,
+  bool allComplete,
+  List<TeacherCompletion> teachers,
+  int totalProjects,
+})>((ref) async {
+  final service = ref.watch(sheetsSyncServiceProvider);
+  final res = await service.pullTeacherCompletion();
+  if (res == null) {
+    return (
+      ok: false,
+      allComplete: false,
+      teachers: <TeacherCompletion>[],
+      totalProjects: 0,
+    );
+  }
+  final total = res.totalProjects;
+  final teachers = res.teachers
+      .map(
+        (t) => (
+          name: t.name,
+          count: t.count,
+          complete: total > 0 && t.count >= total,
+        ),
+      )
+      .toList();
+  final allComplete =
+      teachers.isNotEmpty && teachers.every((t) => t.complete);
+  return (
+    ok: true,
+    allComplete: allComplete,
+    teachers: teachers,
+    totalProjects: total,
+  );
 });
