@@ -15,30 +15,58 @@ class TeacherEntryScreen extends ConsumerStatefulWidget {
 }
 
 class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
-  final _controller = TextEditingController();
-  final _focus = FocusNode();
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focus.requestFocus();
-    });
-  }
+  final _usernameCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _passwordFocus = FocusNode();
+  bool _busy = false;
+  String? _error;
 
   @override
   void dispose() {
-    _controller.dispose();
-    _focus.dispose();
+    _usernameCtrl.dispose();
+    _passwordCtrl.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    final name = _controller.text.trim();
-    if (name.isEmpty || _saving) return;
-    setState(() => _saving = true);
-    await ref.read(teacherNameProvider.notifier).set(name);
+    if (_busy) return;
+    final username = _usernameCtrl.text.trim();
+    final password = _passwordCtrl.text.trim();
+    if (username.isEmpty || password.isEmpty) {
+      setState(() => _error = 'Enter both username and password');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final service = ref.read(sheetsSyncServiceProvider);
+      final result = await service.login(
+        username: username,
+        password: password,
+      );
+      if (!mounted) return;
+      if (!result.ok) {
+        setState(() {
+          _error = result.error ?? 'Login failed';
+          _busy = false;
+        });
+        return;
+      }
+      await ref.read(teacherNameProvider.notifier).setIdentity(
+            name: result.name ?? '',
+            teacherId: result.teacherId ?? '',
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Error: $e';
+          _busy = false;
+        });
+      }
+    }
   }
 
   @override
@@ -55,7 +83,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
+                  constraints: const BoxConstraints(maxWidth: 460),
                   child: Container(
                     padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
@@ -102,16 +130,17 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                               letterSpacing: 1.4,
                             )),
                         const SizedBox(height: 4),
-                        const Text('Welcome',
+                        const Text('Teacher sign-in',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 28,
+                              fontSize: 24,
                               fontWeight: FontWeight.w800,
                               color: AppColors.textPrimary,
-                              letterSpacing: -0.6,
+                              letterSpacing: -0.4,
                             )),
                         const SizedBox(height: 6),
-                        const Text('Enter your name to begin marking projects.',
+                        const Text(
+                            'Use your assigned username and password.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -120,20 +149,17 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                             )),
                         const SizedBox(height: 24),
                         TextField(
-                          controller: _controller,
-                          focusNode: _focus,
-                          enabled: !_saving,
-                          textInputAction: TextInputAction.done,
-                          textCapitalization: TextCapitalization.words,
-                          onSubmitted: (_) => _submit(),
-                          maxLength: 50,
+                          controller: _usernameCtrl,
+                          enabled: !_busy,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.username],
+                          onSubmitted: (_) => _passwordFocus.requestFocus(),
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'e.g., Daw Aye Aye',
-                            counterText: '',
+                            labelText: 'Username',
                             filled: true,
                             fillColor: AppColors.surfaceElevated,
                             contentPadding: const EdgeInsets.symmetric(
@@ -150,9 +176,76 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordCtrl,
+                          focusNode: _passwordFocus,
+                          enabled: !_busy,
+                          obscureText: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) => _submit(),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            filled: true,
+                            fillColor: AppColors.surfaceElevated,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide:
+                                  BorderSide(color: AppColors.borderSubtle),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                  color: AppColors.royalCobalt, width: 1.5),
+                            ),
+                          ),
+                        ),
+                        if (_error != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: AppColors.coralAlert
+                                  .withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.coralAlert
+                                    .withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
+                                  size: 16,
+                                  color: AppColors.coralAlert,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _error!,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.coralAlert,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
                         FilledButton(
-                          onPressed: _saving ? null : _submit,
+                          onPressed: _busy ? null : _submit,
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.royalCobalt,
                             foregroundColor: Colors.white,
@@ -162,7 +255,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                             ),
                           ),
                           child: Text(
-                            _saving ? 'SAVING…' : 'CONTINUE',
+                            _busy ? 'SIGNING IN…' : 'SIGN IN',
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,

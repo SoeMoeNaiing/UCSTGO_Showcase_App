@@ -12,7 +12,7 @@ import '../../core/widgets/exhibition_stage.dart';
 const String _kUcstLogoUrl =
     'https://upload.wikimedia.org/wikipedia/en/5/5d/Logo_ucst.png';
 
-final _homeStatsProvider = FutureProvider.autoDispose<({
+final _homeStatsProvider = FutureProvider<({
   Map<String, ({double avg, int count})> summary,
   Set<String> marked,
 })>((ref) async {
@@ -189,9 +189,9 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
     final projects = ref.watch(showcaseProjectsProvider);
     final statsAsync = ref.watch(_homeStatsProvider);
 
-    final summary = statsAsync.asData?.value.summary ??
+    final summary = statsAsync.value?.summary ??
         const <String, ({double avg, int count})>{};
-    final ratedIds = statsAsync.asData?.value.marked ?? const <String>{};
+    final ratedIds = statsAsync.value?.marked ?? const <String>{};
 
     final total = projects.length;
     final rated = projects.where((p) => ratedIds.contains(p.id)).length;
@@ -623,7 +623,7 @@ class _RateButton extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Text(
-                allDone ? 'VIEW RATINGS' : 'RATE PROJECTS',
+                allDone ? 'VIEW MARKS' : 'MARK PROJECT',
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -1101,11 +1101,11 @@ class _DownloadButtons extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final markingAsync = ref.watch(teacherMarkingStateProvider);
     final myMarkCount =
-        markingAsync.asData?.value.myMarks.length ?? 0;
+        markingAsync.value?.myMarks.length ?? 0;
     final canDownloadMine = myMarkCount > 0;
 
     final completionAsync = ref.watch(allMarksCompletionProvider);
-    final completion = completionAsync.asData?.value;
+    final completion = completionAsync.value;
     final showAll = completion?.ok == true && completion?.allComplete == true;
     final teacherCount = completion?.teachers.length ?? 0;
     final totalProjects = completion?.totalProjects ?? 0;

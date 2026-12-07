@@ -1,22 +1,37 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Stores the authenticated teacher's identity across app restarts.
 class TeacherIdentityService {
   TeacherIdentityService(this._prefs);
-  static const String _storageKey = 'teacher_name_v1';
+
+  static const String _nameKey = 'teacher_name_v1';
+  static const String _idKey = 'teacher_id_v1';
+
   final SharedPreferences _prefs;
 
   String? get currentName {
-    final v = _prefs.getString(_storageKey);
+    final v = _prefs.getString(_nameKey);
     return (v == null || v.isEmpty) ? null : v;
   }
 
-  Future<void> setName(String name) async {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return;
-    await _prefs.setString(_storageKey, trimmed);
+  String? get currentTeacherId {
+    final v = _prefs.getString(_idKey);
+    return (v == null || v.isEmpty) ? null : v;
+  }
+
+  Future<void> setIdentity({
+    required String name,
+    required String teacherId,
+  }) async {
+    final n = name.trim();
+    final t = teacherId.trim();
+    if (n.isEmpty || t.isEmpty) return;
+    await _prefs.setString(_nameKey, n);
+    await _prefs.setString(_idKey, t);
   }
 
   Future<void> clear() async {
-    await _prefs.remove(_storageKey);
+    await _prefs.remove(_nameKey);
+    await _prefs.remove(_idKey);
   }
 }

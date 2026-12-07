@@ -388,27 +388,147 @@ class SheetsSyncService {
     }
   }
 
-  Future<bool> _postPayload(Map<String, Object?> payload) async {
+  /// Authenticate against the Teachers sheet.
+  /// Returns ok=false with error message on any failure.
+
+  Future<({bool ok, String? name, String? teacherId, String? error})> login({
+    required String username,
+    required String password,
+  }) async {
+    if (!isConfigured) {
+      return (
+        ok: false,
+        name: null,
+        teacherId: null,
+        error: 'Webhook URL not configured',
+      );
+    }
+
+    final uri = Uri.parse(_webhookUrl.trim());
+    final resp = await _postWithRedirect(uri, {
+      'type': 'login',
+      'username': username,
+      'password': password,
+    });
+
+    if (resp == null) {
+      return (
+        ok: false,
+        name: null,
+        teacherId: null,
+        error: 'Network error',
+      );
+    }
+
+    final body = resp.body.trim();
+
+    if (body.startsWith('<')) {
+      return (
+        ok: false,
+        name: null,
+        teacherId: null,
+        error: 'Auth block: set "Who has access" to "Anyone" in Apps Script',
+      );
+    }
+
+    Map<String, dynamic>? decoded;
     try {
-      final uri = Uri.parse(_webhookUrl.trim());
-      final response = await _http
-          .post(
-            uri,
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(payload),
-          )
-          .timeout(const Duration(seconds: 10));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        return false;
+      final raw = jsonDecode(body);
+      if (raw is Map<String, dynamic>) decoded = raw;
+    } catch (_) {}
+
+    if (decoded != null && decoded['ok'] == true) {
+      return (
+        ok: true,
+        name: (decoded['name'] ?? '').toString().trim(),
+        teacherId: (decoded['teacherId'] ?? '').toString().trim(),
+        error: null,
+      );
+    }
+
+    if (decoded != null) {
+      return (
+        ok: false,
+        name: null,
+        teacherId: null,
+        error: (decoded['error'] ?? 'Login failed').toString(),
+      );
+    }
+
+    switch (resp.statusCode) {
+      case 401:
+        return (
+          ok: false,
+          name: null,
+          teacherId: null,
+          error: 'Invalid username or password',
+        );
+      case 403:
+        return (
+          ok: false,
+          name: null,
+          teacherId: null,
+          error: 'Account is disabled',
+        );
+    }
+    return (
+      ok: false,
+      name: null,
+      teacherId: null,
+      error: 'Server error (${resp.statusCode})',
+    );
+  }
+
+  Future<http.Response?> _postWithRedirect(
+    Uri uri,
+    Map<String, Object?> payload,
+  ) async {
+    try {
+      final client = http.Client();
+      try {
+        final request = http.Request('POST', uri)
+          ..headers['Content-Type'] = 'application/json'
+          ..body = jsonEncode(payload)
+          ..followRedirects = false;
+        final streamed = await client
+            .send(request)
+            .timeout(const Duration(seconds: 15));
+        final initial = await http.Response.fromStream(streamed);
+
+        if (initial.statusCode == 302) {
+          final location = initial.headers['location'];
+          if (location == null || location.isEmpty) return initial;
+          return await http
+              .get(Uri.parse(location))
+              .timeout(const Duration(seconds: 15));
+        }
+        return initial;
+      } finally {
+        client.close();
       }
-      final decoded = jsonDecode(response.body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> _postPayload(Map<String, Object?> payload) async {
+    final uri = Uri.parse(_webhookUrl.trim());
+    final resp = await _postWithRedirect(uri, payload);
+    if (resp == null) return false;
+    if (resp.statusCode < 200 || resp.statusCode >= 300) return false;
+    final body = resp.body.trim();
+    if (body.startsWith('<')) {
+      // Apps Script returned an HTML login page → deployment is wrong.
+      // See: "Who has access" must be "Anyone".
+      return false;
+    }
+    try {
+      final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) {
         return decoded['ok'] == true;
       }
-      return false;
-    } catch (_) {
-      return false;
-    }
+    } catch (_) {}
+    return false;
   }
 
   /// Seeds realistic showcase demo projects into local Drift SQLite and,

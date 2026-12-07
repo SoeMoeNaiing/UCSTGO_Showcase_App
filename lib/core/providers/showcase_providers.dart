@@ -352,10 +352,23 @@ class TeacherNameNotifier extends StateNotifier<String?> {
   TeacherNameNotifier(this._service) : super(_service.currentName);
   final TeacherIdentityService _service;
 
+  /// Called after successful login. Stores both name and teacherId.
+  Future<void> setIdentity({
+    required String name,
+    required String teacherId,
+  }) async {
+    final n = name.trim();
+    final t = teacherId.trim();
+    if (n.isEmpty || t.isEmpty) return;
+    await _service.setIdentity(name: n, teacherId: t);
+    state = n;
+  }
+
+  /// Legacy setter — kept for backward compat.
   Future<void> set(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
-    await _service.setName(trimmed);
+    await _service.setIdentity(name: trimmed, teacherId: 'legacy');
     state = trimmed;
   }
 
@@ -369,7 +382,7 @@ class TeacherNameNotifier extends StateNotifier<String?> {
 // Marking state — teacher-scoped (not device-scoped)
 // ───────────────────────────────────────────────────────────
 
-final teacherMarkingStateProvider = FutureProvider.autoDispose<({
+final teacherMarkingStateProvider = FutureProvider<({
   Set<String> markedIds,
   Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})> myMarks,
 })>((ref) async {
@@ -389,7 +402,7 @@ final teacherMarkingStateProvider = FutureProvider.autoDispose<({
 /// Aggregate marks summary from THIS device only (SQLite).
 /// Use remoteMarksSummaryProvider for cross-teacher aggregate.
 final allMarksSummaryProvider =
-    FutureProvider.autoDispose<Map<String, ({double avg, int count})>>(
+    FutureProvider<Map<String, ({double avg, int count})>>(
         (ref) async {
   final db = ref.watch(appDatabaseProvider);
   return db.getMarksSummary();
@@ -434,7 +447,7 @@ final marksRankingsCacheProvider = Provider<MarksRankingsCache>((ref) {
 
 /// Pulls aggregate marks rankings from the sheet, falls back to cache.
 /// Invalidate to force a fresh pull.
-final remoteMarksSummaryProvider = FutureProvider.autoDispose<
+final remoteMarksSummaryProvider = FutureProvider<
     Map<String, ({double avg, int count})>>((ref) async {
   final cache = ref.watch(marksRankingsCacheProvider);
   final sync = ref.watch(sheetsSyncServiceProvider);
