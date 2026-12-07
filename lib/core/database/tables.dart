@@ -48,15 +48,19 @@ class ProjectMarks extends Table {
   TextColumn get teacherName => text()();
   TextColumn get projectId => text()();
   TextColumn get projectTitle => text()();
+  TextColumn get category => text().withDefault(const Constant(''))();
   IntColumn get c1 => integer().withDefault(const Constant(0))();
   IntColumn get c2 => integer().withDefault(const Constant(0))();
   IntColumn get c3 => integer().withDefault(const Constant(0))();
   IntColumn get c4 => integer().withDefault(const Constant(0))();
   IntColumn get c5 => integer().withDefault(const Constant(0))();
-  IntColumn get c6 => integer().withDefault(const Constant(0))();
-  IntColumn get c7 => integer().withDefault(const Constant(0))();
-  IntColumn get c8 => integer().withDefault(const Constant(0))();
   IntColumn get total => integer().withDefault(const Constant(0))();
+  TextColumn get remarkC1 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC2 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC3 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC4 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC5 => text().withDefault(const Constant(''))();
+  TextColumn get overallRemark => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   BoolColumn get synced => boolean().withDefault(const Constant(false))();
 }

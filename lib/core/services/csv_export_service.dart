@@ -37,16 +37,13 @@ class CsvExportService {
   }
 
   static const String myMarksHeader =
-      'Teacher,Project ID,Project Title,'
-      '1. Problem Identification & Relevance (10),'
-      '2. Innovation & Creativity (10),'
-      '3. Technical Implementation (25),'
-      '4. Functionality & Performance (15),'
-      '5. Design & User Experience (10),'
-      '6. Practical Application & Impact (10),'
-      '7. Presentation & Demonstration (10),'
-      '8. Technical Knowledge & Q&A (10),'
-      'Total (100),Submitted At';
+      'Teacher,Project ID,Category,Project Title,'
+      'Interface Design (10),Reasonable Function (10),'
+      'Properly Working (10),Usability (10),Creative Idea (10),'
+      'Total (50),'
+      'Remark: Interface Design,Remark: Reasonable Function,'
+      'Remark: Properly Working,Remark: Usability,Remark: Creative Idea,'
+      'Overall Remark,Submitted At';
 
   static String buildMyMarksCsv(List<ProjectMark> marks) {
     final buf = StringBuffer()..writeln(myMarksHeader);
@@ -54,16 +51,20 @@ class CsvExportService {
       buf.writeln([
         m.teacherName,
         m.projectId,
+        m.category,
         m.projectTitle,
         m.c1,
         m.c2,
         m.c3,
         m.c4,
         m.c5,
-        m.c6,
-        m.c7,
-        m.c8,
         m.total,
+        m.remarkC1,
+        m.remarkC2,
+        m.remarkC3,
+        m.remarkC4,
+        m.remarkC5,
+        m.overallRemark,
         m.createdAt.toIso8601String(),
       ].map(_cell).join(','));
     }
@@ -76,16 +77,20 @@ class CsvExportService {
       buf.writeln([
         r['teacherName'],
         r['projectId'],
+        r['category'],
         r['projectTitle'],
         r['c1'],
         r['c2'],
         r['c3'],
         r['c4'],
         r['c5'],
-        r['c6'],
-        r['c7'],
-        r['c8'],
         r['total'],
+        r['remarkC1'],
+        r['remarkC2'],
+        r['remarkC3'],
+        r['remarkC4'],
+        r['remarkC5'],
+        r['overallRemark'],
         r['createdAt'],
       ].map(_cell).join(','));
     }

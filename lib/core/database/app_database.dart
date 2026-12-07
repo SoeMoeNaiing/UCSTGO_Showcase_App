@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -34,6 +34,18 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.createTable(projectMarks);
+      }
+      if (from < 4) {
+        await m.addColumn(projectMarks, projectMarks.category);
+        await m.addColumn(projectMarks, projectMarks.remarkC1);
+      }
+      if (from < 5) {
+        await m.addColumn(projectMarks, projectMarks.remarkC1);
+        await m.addColumn(projectMarks, projectMarks.remarkC2);
+        await m.addColumn(projectMarks, projectMarks.remarkC3);
+        await m.addColumn(projectMarks, projectMarks.remarkC4);
+        await m.addColumn(projectMarks, projectMarks.remarkC5);
+        await m.addColumn(projectMarks, projectMarks.overallRemark);
       }
     },
   );
@@ -270,15 +282,19 @@ class AppDatabase extends _$AppDatabase {
     required String teacherName,
     required String projectId,
     required String projectTitle,
+    required String category,
     required int c1,
     required int c2,
     required int c3,
     required int c4,
     required int c5,
-    required int c6,
-    required int c7,
-    required int c8,
     required int total,
+    required String remarkC1,
+    required String remarkC2,
+    required String remarkC3,
+    required String remarkC4,
+    required String remarkC5,
+    required String overallRemark,
     DateTime? createdAt,
   }) {
     return into(projectMarks).insert(
@@ -287,9 +303,19 @@ class AppDatabase extends _$AppDatabase {
         teacherName: teacherName,
         projectId: projectId,
         projectTitle: projectTitle,
-        c1: Value(c1), c2: Value(c2), c3: Value(c3), c4: Value(c4),
-        c5: Value(c5), c6: Value(c6), c7: Value(c7), c8: Value(c8),
+        category: Value(category),
+        c1: Value(c1),
+        c2: Value(c2),
+        c3: Value(c3),
+        c4: Value(c4),
+        c5: Value(c5),
         total: Value(total),
+        remarkC1: Value(remarkC1),
+        remarkC2: Value(remarkC2),
+        remarkC3: Value(remarkC3),
+        remarkC4: Value(remarkC4),
+        remarkC5: Value(remarkC5),
+        overallRemark: Value(overallRemark),
         createdAt: createdAt ?? DateTime.now().toUtc(),
       ),
     );
@@ -300,15 +326,19 @@ class AppDatabase extends _$AppDatabase {
     required String teacherName,
     required String projectId,
     required String projectTitle,
+    required String category,
     required int c1,
     required int c2,
     required int c3,
     required int c4,
     required int c5,
-    required int c6,
-    required int c7,
-    required int c8,
     required int total,
+    required String remarkC1,
+    required String remarkC2,
+    required String remarkC3,
+    required String remarkC4,
+    required String remarkC5,
+    required String overallRemark,
     DateTime? createdAt,
   }) async {
     final existing = await (select(projectMarks)
@@ -322,15 +352,19 @@ class AppDatabase extends _$AppDatabase {
       teacherName: teacherName,
       projectId: projectId,
       projectTitle: projectTitle,
+      category: category,
       c1: c1,
       c2: c2,
       c3: c3,
       c4: c4,
       c5: c5,
-      c6: c6,
-      c7: c7,
-      c8: c8,
       total: total,
+      remarkC1: remarkC1,
+      remarkC2: remarkC2,
+      remarkC3: remarkC3,
+      remarkC4: remarkC4,
+      remarkC5: remarkC5,
+      overallRemark: overallRemark,
       createdAt: createdAt,
     );
     return true;
@@ -354,8 +388,17 @@ class AppDatabase extends _$AppDatabase {
     return rows.map((r) => r.projectId).toSet();
   }
 
-  Future<Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})>>
-      getMyMarks(String teacherName) async {
+  Future<Map<String, ({
+    int total,
+    int c1, int c2, int c3, int c4, int c5,
+    String category,
+    String remarkC1,
+    String remarkC2,
+    String remarkC3,
+    String remarkC4,
+    String remarkC5,
+    String overallRemark,
+  })>> getMyMarks(String teacherName) async {
     final rows = await (select(projectMarks)
           ..where((t) => t.teacherName.equals(teacherName)))
         .get();
@@ -363,8 +406,14 @@ class AppDatabase extends _$AppDatabase {
       for (final r in rows)
         r.projectId: (
           total: r.total,
-          c1: r.c1, c2: r.c2, c3: r.c3, c4: r.c4,
-          c5: r.c5, c6: r.c6, c7: r.c7, c8: r.c8,
+          c1: r.c1, c2: r.c2, c3: r.c3, c4: r.c4, c5: r.c5,
+          category: r.category,
+          remarkC1: r.remarkC1,
+          remarkC2: r.remarkC2,
+          remarkC3: r.remarkC3,
+          remarkC4: r.remarkC4,
+          remarkC5: r.remarkC5,
+          overallRemark: r.overallRemark,
         ),
     };
   }

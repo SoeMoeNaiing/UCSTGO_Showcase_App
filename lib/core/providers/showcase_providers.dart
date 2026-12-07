@@ -384,13 +384,13 @@ class TeacherNameNotifier extends StateNotifier<String?> {
 
 final teacherMarkingStateProvider = FutureProvider<({
   Set<String> markedIds,
-  Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})> myMarks,
+  Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})> myMarks,
 })>((ref) async {
   final name = ref.watch(teacherNameProvider);
   if (name == null) {
     return (
       markedIds: <String>{},
-      myMarks: <String, ({int total, int c1, int c2, int c3, int c4, int c5, int c6, int c7, int c8})>{},
+      myMarks: <String, ({int total, int c1, int c2, int c3, int c4, int c5, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})>{},
     );
   }
   final db = ref.watch(appDatabaseProvider);

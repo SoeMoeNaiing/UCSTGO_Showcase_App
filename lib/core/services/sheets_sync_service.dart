@@ -59,19 +59,33 @@ class SheetsSyncService {
 
   Future<SyncReport> syncPending() async {
     if (!isConfigured) {
+      // ignore: avoid_print
+      print('=== syncPending: webhook not configured ===');
       return const SyncReport.empty();
     }
 
+    // Fetch all three pending lists up-front
     final pendingFeedback = await _db.getUnsyncedFeedback();
     final pendingRatings = await _db.getUnsyncedRatings();
+    final pendingMarks = await _db.getUnsyncedMarks();
 
-    if (pendingFeedback.isEmpty && pendingRatings.isEmpty) {
+    // ignore: avoid_print
+    print('=== syncPending: '
+        'feedback=${pendingFeedback.length} '
+        'ratings=${pendingRatings.length} '
+        'marks=${pendingMarks.length} ===');
+
+    // Only short-circuit if ALL three are empty
+    if (pendingFeedback.isEmpty &&
+        pendingRatings.isEmpty &&
+        pendingMarks.isEmpty) {
       return const SyncReport.empty();
     }
 
-    final okFeedbackIds = <String>[];
     var failedCount = 0;
 
+    // ── Feedback ──
+    final okFeedbackIds = <String>[];
     for (final item in pendingFeedback) {
       final sent = await _postPayload({
         'type': 'feedback',
@@ -87,11 +101,11 @@ class SheetsSyncService {
         failedCount++;
       }
     }
-
     if (okFeedbackIds.isNotEmpty) {
       await _db.markFeedbackSynced(okFeedbackIds);
     }
 
+    // ── Ratings (legacy) ──
     final okRatingIds = <String>[];
     for (final item in pendingRatings) {
       final sent = await _postPayload({
@@ -109,13 +123,11 @@ class SheetsSyncService {
         failedCount++;
       }
     }
-
     if (okRatingIds.isNotEmpty) {
       await _db.markRatingsSynced(okRatingIds);
     }
 
-    // Marks — new criteria-based system
-    final pendingMarks = await _db.getUnsyncedMarks();
+    // ── Marks (5-criteria, per-criterion remarks) ──
     final okMarkIds = <String>[];
     for (final item in pendingMarks) {
       final sent = await _postPayload({
@@ -124,15 +136,19 @@ class SheetsSyncService {
         'teacherName': item.teacherName,
         'projectId': item.projectId,
         'projectTitle': item.projectTitle,
+        'category': item.category,
         'c1': item.c1,
         'c2': item.c2,
         'c3': item.c3,
         'c4': item.c4,
         'c5': item.c5,
-        'c6': item.c6,
-        'c7': item.c7,
-        'c8': item.c8,
         'total': item.total,
+        'remarkC1': item.remarkC1,
+        'remarkC2': item.remarkC2,
+        'remarkC3': item.remarkC3,
+        'remarkC4': item.remarkC4,
+        'remarkC5': item.remarkC5,
+        'overallRemark': item.overallRemark,
         'timestamp': item.createdAt.toIso8601String(),
       });
       if (sent) {
@@ -145,12 +161,19 @@ class SheetsSyncService {
       await _db.markMarksSynced(okMarkIds);
     }
 
-    return SyncReport(
+    final report = SyncReport(
       syncedFeedback: okFeedbackIds.length,
       syncedRatings: okRatingIds.length,
       syncedMarks: okMarkIds.length,
       failedCount: failedCount,
     );
+    // ignore: avoid_print
+    print('=== syncPending result: '
+        'feedback=${report.syncedFeedback} '
+        'ratings=${report.syncedRatings} '
+        'marks=${report.syncedMarks} '
+        'failed=${report.failedCount} ===');
+    return report;
   }
 
   Future<CatalogSyncResult> pullCatalog({bool pruneMissing = true}) async {
@@ -495,7 +518,10 @@ class SheetsSyncService {
             .timeout(const Duration(seconds: 15));
         final initial = await http.Response.fromStream(streamed);
 
-        if (initial.statusCode == 302) {
+        // Handle ALL redirects (301/302/303/307/308). Apps Script
+        // uses 302 historically but can return 307 for POST requests.
+        // Always follow with GET to the Location header.
+        if (initial.statusCode >= 300 && initial.statusCode < 400) {
           final location = initial.headers['location'];
           if (location == null || location.isEmpty) return initial;
           return await http
@@ -513,7 +539,12 @@ class SheetsSyncService {
 
   Future<bool> _postPayload(Map<String, Object?> payload) async {
     final uri = Uri.parse(_webhookUrl.trim());
+    // ignore: avoid_print
+    print('=== POST uri=$uri type=${payload['type']} ===');
     final resp = await _postWithRedirect(uri, payload);
+    // ignore: avoid_print
+    final preview = resp == null ? 'NULL' : (resp.body.length > 200 ? resp.body.substring(0, 200) : resp.body);
+    print('=== POST resp: status=${resp?.statusCode} body=$preview ===');
     if (resp == null) return false;
     if (resp.statusCode < 200 || resp.statusCode >= 300) return false;
     final body = resp.body.trim();

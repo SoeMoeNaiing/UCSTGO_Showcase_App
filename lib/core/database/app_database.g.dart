@@ -1746,6 +1746,18 @@ class $ProjectMarksTable extends ProjectMarks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _c1Meta = const VerificationMeta('c1');
   @override
   late final GeneratedColumn<int> c1 = GeneratedColumn<int>(
@@ -1796,36 +1808,6 @@ class $ProjectMarksTable extends ProjectMarks
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _c6Meta = const VerificationMeta('c6');
-  @override
-  late final GeneratedColumn<int> c6 = GeneratedColumn<int>(
-    'c6',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _c7Meta = const VerificationMeta('c7');
-  @override
-  late final GeneratedColumn<int> c7 = GeneratedColumn<int>(
-    'c7',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _c8Meta = const VerificationMeta('c8');
-  @override
-  late final GeneratedColumn<int> c8 = GeneratedColumn<int>(
-    'c8',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
   static const VerificationMeta _totalMeta = const VerificationMeta('total');
   @override
   late final GeneratedColumn<int> total = GeneratedColumn<int>(
@@ -1835,6 +1817,78 @@ class $ProjectMarksTable extends ProjectMarks
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _remarkC1Meta = const VerificationMeta(
+    'remarkC1',
+  );
+  @override
+  late final GeneratedColumn<String> remarkC1 = GeneratedColumn<String>(
+    'remark_c1',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remarkC2Meta = const VerificationMeta(
+    'remarkC2',
+  );
+  @override
+  late final GeneratedColumn<String> remarkC2 = GeneratedColumn<String>(
+    'remark_c2',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remarkC3Meta = const VerificationMeta(
+    'remarkC3',
+  );
+  @override
+  late final GeneratedColumn<String> remarkC3 = GeneratedColumn<String>(
+    'remark_c3',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remarkC4Meta = const VerificationMeta(
+    'remarkC4',
+  );
+  @override
+  late final GeneratedColumn<String> remarkC4 = GeneratedColumn<String>(
+    'remark_c4',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _remarkC5Meta = const VerificationMeta(
+    'remarkC5',
+  );
+  @override
+  late final GeneratedColumn<String> remarkC5 = GeneratedColumn<String>(
+    'remark_c5',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _overallRemarkMeta = const VerificationMeta(
+    'overallRemark',
+  );
+  @override
+  late final GeneratedColumn<String> overallRemark = GeneratedColumn<String>(
+    'overall_remark',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -1867,15 +1921,19 @@ class $ProjectMarksTable extends ProjectMarks
     teacherName,
     projectId,
     projectTitle,
+    category,
     c1,
     c2,
     c3,
     c4,
     c5,
-    c6,
-    c7,
-    c8,
     total,
+    remarkC1,
+    remarkC2,
+    remarkC3,
+    remarkC4,
+    remarkC5,
+    overallRemark,
     createdAt,
     synced,
   ];
@@ -1932,6 +1990,12 @@ class $ProjectMarksTable extends ProjectMarks
     } else if (isInserting) {
       context.missing(_projectTitleMeta);
     }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
     if (data.containsKey('c1')) {
       context.handle(_c1Meta, c1.isAcceptableOrUnknown(data['c1']!, _c1Meta));
     }
@@ -1947,19 +2011,49 @@ class $ProjectMarksTable extends ProjectMarks
     if (data.containsKey('c5')) {
       context.handle(_c5Meta, c5.isAcceptableOrUnknown(data['c5']!, _c5Meta));
     }
-    if (data.containsKey('c6')) {
-      context.handle(_c6Meta, c6.isAcceptableOrUnknown(data['c6']!, _c6Meta));
-    }
-    if (data.containsKey('c7')) {
-      context.handle(_c7Meta, c7.isAcceptableOrUnknown(data['c7']!, _c7Meta));
-    }
-    if (data.containsKey('c8')) {
-      context.handle(_c8Meta, c8.isAcceptableOrUnknown(data['c8']!, _c8Meta));
-    }
     if (data.containsKey('total')) {
       context.handle(
         _totalMeta,
         total.isAcceptableOrUnknown(data['total']!, _totalMeta),
+      );
+    }
+    if (data.containsKey('remark_c1')) {
+      context.handle(
+        _remarkC1Meta,
+        remarkC1.isAcceptableOrUnknown(data['remark_c1']!, _remarkC1Meta),
+      );
+    }
+    if (data.containsKey('remark_c2')) {
+      context.handle(
+        _remarkC2Meta,
+        remarkC2.isAcceptableOrUnknown(data['remark_c2']!, _remarkC2Meta),
+      );
+    }
+    if (data.containsKey('remark_c3')) {
+      context.handle(
+        _remarkC3Meta,
+        remarkC3.isAcceptableOrUnknown(data['remark_c3']!, _remarkC3Meta),
+      );
+    }
+    if (data.containsKey('remark_c4')) {
+      context.handle(
+        _remarkC4Meta,
+        remarkC4.isAcceptableOrUnknown(data['remark_c4']!, _remarkC4Meta),
+      );
+    }
+    if (data.containsKey('remark_c5')) {
+      context.handle(
+        _remarkC5Meta,
+        remarkC5.isAcceptableOrUnknown(data['remark_c5']!, _remarkC5Meta),
+      );
+    }
+    if (data.containsKey('overall_remark')) {
+      context.handle(
+        _overallRemarkMeta,
+        overallRemark.isAcceptableOrUnknown(
+          data['overall_remark']!,
+          _overallRemarkMeta,
+        ),
       );
     }
     if (data.containsKey('created_at')) {
@@ -2005,6 +2099,10 @@ class $ProjectMarksTable extends ProjectMarks
         DriftSqlType.string,
         data['${effectivePrefix}project_title'],
       )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
       c1: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}c1'],
@@ -2025,21 +2123,33 @@ class $ProjectMarksTable extends ProjectMarks
         DriftSqlType.int,
         data['${effectivePrefix}c5'],
       )!,
-      c6: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}c6'],
-      )!,
-      c7: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}c7'],
-      )!,
-      c8: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}c8'],
-      )!,
       total: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}total'],
+      )!,
+      remarkC1: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remark_c1'],
+      )!,
+      remarkC2: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remark_c2'],
+      )!,
+      remarkC3: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remark_c3'],
+      )!,
+      remarkC4: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remark_c4'],
+      )!,
+      remarkC5: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remark_c5'],
+      )!,
+      overallRemark: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}overall_remark'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2064,15 +2174,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
   final String teacherName;
   final String projectId;
   final String projectTitle;
+  final String category;
   final int c1;
   final int c2;
   final int c3;
   final int c4;
   final int c5;
-  final int c6;
-  final int c7;
-  final int c8;
   final int total;
+  final String remarkC1;
+  final String remarkC2;
+  final String remarkC3;
+  final String remarkC4;
+  final String remarkC5;
+  final String overallRemark;
   final DateTime createdAt;
   final bool synced;
   const ProjectMark({
@@ -2081,15 +2195,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     required this.teacherName,
     required this.projectId,
     required this.projectTitle,
+    required this.category,
     required this.c1,
     required this.c2,
     required this.c3,
     required this.c4,
     required this.c5,
-    required this.c6,
-    required this.c7,
-    required this.c8,
     required this.total,
+    required this.remarkC1,
+    required this.remarkC2,
+    required this.remarkC3,
+    required this.remarkC4,
+    required this.remarkC5,
+    required this.overallRemark,
     required this.createdAt,
     required this.synced,
   });
@@ -2101,15 +2219,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     map['teacher_name'] = Variable<String>(teacherName);
     map['project_id'] = Variable<String>(projectId);
     map['project_title'] = Variable<String>(projectTitle);
+    map['category'] = Variable<String>(category);
     map['c1'] = Variable<int>(c1);
     map['c2'] = Variable<int>(c2);
     map['c3'] = Variable<int>(c3);
     map['c4'] = Variable<int>(c4);
     map['c5'] = Variable<int>(c5);
-    map['c6'] = Variable<int>(c6);
-    map['c7'] = Variable<int>(c7);
-    map['c8'] = Variable<int>(c8);
     map['total'] = Variable<int>(total);
+    map['remark_c1'] = Variable<String>(remarkC1);
+    map['remark_c2'] = Variable<String>(remarkC2);
+    map['remark_c3'] = Variable<String>(remarkC3);
+    map['remark_c4'] = Variable<String>(remarkC4);
+    map['remark_c5'] = Variable<String>(remarkC5);
+    map['overall_remark'] = Variable<String>(overallRemark);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['synced'] = Variable<bool>(synced);
     return map;
@@ -2122,15 +2244,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       teacherName: Value(teacherName),
       projectId: Value(projectId),
       projectTitle: Value(projectTitle),
+      category: Value(category),
       c1: Value(c1),
       c2: Value(c2),
       c3: Value(c3),
       c4: Value(c4),
       c5: Value(c5),
-      c6: Value(c6),
-      c7: Value(c7),
-      c8: Value(c8),
       total: Value(total),
+      remarkC1: Value(remarkC1),
+      remarkC2: Value(remarkC2),
+      remarkC3: Value(remarkC3),
+      remarkC4: Value(remarkC4),
+      remarkC5: Value(remarkC5),
+      overallRemark: Value(overallRemark),
       createdAt: Value(createdAt),
       synced: Value(synced),
     );
@@ -2147,15 +2273,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       teacherName: serializer.fromJson<String>(json['teacherName']),
       projectId: serializer.fromJson<String>(json['projectId']),
       projectTitle: serializer.fromJson<String>(json['projectTitle']),
+      category: serializer.fromJson<String>(json['category']),
       c1: serializer.fromJson<int>(json['c1']),
       c2: serializer.fromJson<int>(json['c2']),
       c3: serializer.fromJson<int>(json['c3']),
       c4: serializer.fromJson<int>(json['c4']),
       c5: serializer.fromJson<int>(json['c5']),
-      c6: serializer.fromJson<int>(json['c6']),
-      c7: serializer.fromJson<int>(json['c7']),
-      c8: serializer.fromJson<int>(json['c8']),
       total: serializer.fromJson<int>(json['total']),
+      remarkC1: serializer.fromJson<String>(json['remarkC1']),
+      remarkC2: serializer.fromJson<String>(json['remarkC2']),
+      remarkC3: serializer.fromJson<String>(json['remarkC3']),
+      remarkC4: serializer.fromJson<String>(json['remarkC4']),
+      remarkC5: serializer.fromJson<String>(json['remarkC5']),
+      overallRemark: serializer.fromJson<String>(json['overallRemark']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       synced: serializer.fromJson<bool>(json['synced']),
     );
@@ -2169,15 +2299,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       'teacherName': serializer.toJson<String>(teacherName),
       'projectId': serializer.toJson<String>(projectId),
       'projectTitle': serializer.toJson<String>(projectTitle),
+      'category': serializer.toJson<String>(category),
       'c1': serializer.toJson<int>(c1),
       'c2': serializer.toJson<int>(c2),
       'c3': serializer.toJson<int>(c3),
       'c4': serializer.toJson<int>(c4),
       'c5': serializer.toJson<int>(c5),
-      'c6': serializer.toJson<int>(c6),
-      'c7': serializer.toJson<int>(c7),
-      'c8': serializer.toJson<int>(c8),
       'total': serializer.toJson<int>(total),
+      'remarkC1': serializer.toJson<String>(remarkC1),
+      'remarkC2': serializer.toJson<String>(remarkC2),
+      'remarkC3': serializer.toJson<String>(remarkC3),
+      'remarkC4': serializer.toJson<String>(remarkC4),
+      'remarkC5': serializer.toJson<String>(remarkC5),
+      'overallRemark': serializer.toJson<String>(overallRemark),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'synced': serializer.toJson<bool>(synced),
     };
@@ -2189,15 +2323,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     String? teacherName,
     String? projectId,
     String? projectTitle,
+    String? category,
     int? c1,
     int? c2,
     int? c3,
     int? c4,
     int? c5,
-    int? c6,
-    int? c7,
-    int? c8,
     int? total,
+    String? remarkC1,
+    String? remarkC2,
+    String? remarkC3,
+    String? remarkC4,
+    String? remarkC5,
+    String? overallRemark,
     DateTime? createdAt,
     bool? synced,
   }) => ProjectMark(
@@ -2206,15 +2344,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     teacherName: teacherName ?? this.teacherName,
     projectId: projectId ?? this.projectId,
     projectTitle: projectTitle ?? this.projectTitle,
+    category: category ?? this.category,
     c1: c1 ?? this.c1,
     c2: c2 ?? this.c2,
     c3: c3 ?? this.c3,
     c4: c4 ?? this.c4,
     c5: c5 ?? this.c5,
-    c6: c6 ?? this.c6,
-    c7: c7 ?? this.c7,
-    c8: c8 ?? this.c8,
     total: total ?? this.total,
+    remarkC1: remarkC1 ?? this.remarkC1,
+    remarkC2: remarkC2 ?? this.remarkC2,
+    remarkC3: remarkC3 ?? this.remarkC3,
+    remarkC4: remarkC4 ?? this.remarkC4,
+    remarkC5: remarkC5 ?? this.remarkC5,
+    overallRemark: overallRemark ?? this.overallRemark,
     createdAt: createdAt ?? this.createdAt,
     synced: synced ?? this.synced,
   );
@@ -2229,15 +2371,21 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       projectTitle: data.projectTitle.present
           ? data.projectTitle.value
           : this.projectTitle,
+      category: data.category.present ? data.category.value : this.category,
       c1: data.c1.present ? data.c1.value : this.c1,
       c2: data.c2.present ? data.c2.value : this.c2,
       c3: data.c3.present ? data.c3.value : this.c3,
       c4: data.c4.present ? data.c4.value : this.c4,
       c5: data.c5.present ? data.c5.value : this.c5,
-      c6: data.c6.present ? data.c6.value : this.c6,
-      c7: data.c7.present ? data.c7.value : this.c7,
-      c8: data.c8.present ? data.c8.value : this.c8,
       total: data.total.present ? data.total.value : this.total,
+      remarkC1: data.remarkC1.present ? data.remarkC1.value : this.remarkC1,
+      remarkC2: data.remarkC2.present ? data.remarkC2.value : this.remarkC2,
+      remarkC3: data.remarkC3.present ? data.remarkC3.value : this.remarkC3,
+      remarkC4: data.remarkC4.present ? data.remarkC4.value : this.remarkC4,
+      remarkC5: data.remarkC5.present ? data.remarkC5.value : this.remarkC5,
+      overallRemark: data.overallRemark.present
+          ? data.overallRemark.value
+          : this.overallRemark,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       synced: data.synced.present ? data.synced.value : this.synced,
     );
@@ -2251,15 +2399,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
           ..write('teacherName: $teacherName, ')
           ..write('projectId: $projectId, ')
           ..write('projectTitle: $projectTitle, ')
+          ..write('category: $category, ')
           ..write('c1: $c1, ')
           ..write('c2: $c2, ')
           ..write('c3: $c3, ')
           ..write('c4: $c4, ')
           ..write('c5: $c5, ')
-          ..write('c6: $c6, ')
-          ..write('c7: $c7, ')
-          ..write('c8: $c8, ')
           ..write('total: $total, ')
+          ..write('remarkC1: $remarkC1, ')
+          ..write('remarkC2: $remarkC2, ')
+          ..write('remarkC3: $remarkC3, ')
+          ..write('remarkC4: $remarkC4, ')
+          ..write('remarkC5: $remarkC5, ')
+          ..write('overallRemark: $overallRemark, ')
           ..write('createdAt: $createdAt, ')
           ..write('synced: $synced')
           ..write(')'))
@@ -2273,15 +2425,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     teacherName,
     projectId,
     projectTitle,
+    category,
     c1,
     c2,
     c3,
     c4,
     c5,
-    c6,
-    c7,
-    c8,
     total,
+    remarkC1,
+    remarkC2,
+    remarkC3,
+    remarkC4,
+    remarkC5,
+    overallRemark,
     createdAt,
     synced,
   );
@@ -2294,15 +2450,19 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
           other.teacherName == this.teacherName &&
           other.projectId == this.projectId &&
           other.projectTitle == this.projectTitle &&
+          other.category == this.category &&
           other.c1 == this.c1 &&
           other.c2 == this.c2 &&
           other.c3 == this.c3 &&
           other.c4 == this.c4 &&
           other.c5 == this.c5 &&
-          other.c6 == this.c6 &&
-          other.c7 == this.c7 &&
-          other.c8 == this.c8 &&
           other.total == this.total &&
+          other.remarkC1 == this.remarkC1 &&
+          other.remarkC2 == this.remarkC2 &&
+          other.remarkC3 == this.remarkC3 &&
+          other.remarkC4 == this.remarkC4 &&
+          other.remarkC5 == this.remarkC5 &&
+          other.overallRemark == this.overallRemark &&
           other.createdAt == this.createdAt &&
           other.synced == this.synced);
 }
@@ -2313,15 +2473,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
   final Value<String> teacherName;
   final Value<String> projectId;
   final Value<String> projectTitle;
+  final Value<String> category;
   final Value<int> c1;
   final Value<int> c2;
   final Value<int> c3;
   final Value<int> c4;
   final Value<int> c5;
-  final Value<int> c6;
-  final Value<int> c7;
-  final Value<int> c8;
   final Value<int> total;
+  final Value<String> remarkC1;
+  final Value<String> remarkC2;
+  final Value<String> remarkC3;
+  final Value<String> remarkC4;
+  final Value<String> remarkC5;
+  final Value<String> overallRemark;
   final Value<DateTime> createdAt;
   final Value<bool> synced;
   const ProjectMarksCompanion({
@@ -2330,15 +2494,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     this.teacherName = const Value.absent(),
     this.projectId = const Value.absent(),
     this.projectTitle = const Value.absent(),
+    this.category = const Value.absent(),
     this.c1 = const Value.absent(),
     this.c2 = const Value.absent(),
     this.c3 = const Value.absent(),
     this.c4 = const Value.absent(),
     this.c5 = const Value.absent(),
-    this.c6 = const Value.absent(),
-    this.c7 = const Value.absent(),
-    this.c8 = const Value.absent(),
     this.total = const Value.absent(),
+    this.remarkC1 = const Value.absent(),
+    this.remarkC2 = const Value.absent(),
+    this.remarkC3 = const Value.absent(),
+    this.remarkC4 = const Value.absent(),
+    this.remarkC5 = const Value.absent(),
+    this.overallRemark = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.synced = const Value.absent(),
   });
@@ -2348,15 +2516,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     required String teacherName,
     required String projectId,
     required String projectTitle,
+    this.category = const Value.absent(),
     this.c1 = const Value.absent(),
     this.c2 = const Value.absent(),
     this.c3 = const Value.absent(),
     this.c4 = const Value.absent(),
     this.c5 = const Value.absent(),
-    this.c6 = const Value.absent(),
-    this.c7 = const Value.absent(),
-    this.c8 = const Value.absent(),
     this.total = const Value.absent(),
+    this.remarkC1 = const Value.absent(),
+    this.remarkC2 = const Value.absent(),
+    this.remarkC3 = const Value.absent(),
+    this.remarkC4 = const Value.absent(),
+    this.remarkC5 = const Value.absent(),
+    this.overallRemark = const Value.absent(),
     required DateTime createdAt,
     this.synced = const Value.absent(),
   }) : eventId = Value(eventId),
@@ -2370,15 +2542,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     Expression<String>? teacherName,
     Expression<String>? projectId,
     Expression<String>? projectTitle,
+    Expression<String>? category,
     Expression<int>? c1,
     Expression<int>? c2,
     Expression<int>? c3,
     Expression<int>? c4,
     Expression<int>? c5,
-    Expression<int>? c6,
-    Expression<int>? c7,
-    Expression<int>? c8,
     Expression<int>? total,
+    Expression<String>? remarkC1,
+    Expression<String>? remarkC2,
+    Expression<String>? remarkC3,
+    Expression<String>? remarkC4,
+    Expression<String>? remarkC5,
+    Expression<String>? overallRemark,
     Expression<DateTime>? createdAt,
     Expression<bool>? synced,
   }) {
@@ -2388,15 +2564,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
       if (teacherName != null) 'teacher_name': teacherName,
       if (projectId != null) 'project_id': projectId,
       if (projectTitle != null) 'project_title': projectTitle,
+      if (category != null) 'category': category,
       if (c1 != null) 'c1': c1,
       if (c2 != null) 'c2': c2,
       if (c3 != null) 'c3': c3,
       if (c4 != null) 'c4': c4,
       if (c5 != null) 'c5': c5,
-      if (c6 != null) 'c6': c6,
-      if (c7 != null) 'c7': c7,
-      if (c8 != null) 'c8': c8,
       if (total != null) 'total': total,
+      if (remarkC1 != null) 'remark_c1': remarkC1,
+      if (remarkC2 != null) 'remark_c2': remarkC2,
+      if (remarkC3 != null) 'remark_c3': remarkC3,
+      if (remarkC4 != null) 'remark_c4': remarkC4,
+      if (remarkC5 != null) 'remark_c5': remarkC5,
+      if (overallRemark != null) 'overall_remark': overallRemark,
       if (createdAt != null) 'created_at': createdAt,
       if (synced != null) 'synced': synced,
     });
@@ -2408,15 +2588,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     Value<String>? teacherName,
     Value<String>? projectId,
     Value<String>? projectTitle,
+    Value<String>? category,
     Value<int>? c1,
     Value<int>? c2,
     Value<int>? c3,
     Value<int>? c4,
     Value<int>? c5,
-    Value<int>? c6,
-    Value<int>? c7,
-    Value<int>? c8,
     Value<int>? total,
+    Value<String>? remarkC1,
+    Value<String>? remarkC2,
+    Value<String>? remarkC3,
+    Value<String>? remarkC4,
+    Value<String>? remarkC5,
+    Value<String>? overallRemark,
     Value<DateTime>? createdAt,
     Value<bool>? synced,
   }) {
@@ -2426,15 +2610,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
       teacherName: teacherName ?? this.teacherName,
       projectId: projectId ?? this.projectId,
       projectTitle: projectTitle ?? this.projectTitle,
+      category: category ?? this.category,
       c1: c1 ?? this.c1,
       c2: c2 ?? this.c2,
       c3: c3 ?? this.c3,
       c4: c4 ?? this.c4,
       c5: c5 ?? this.c5,
-      c6: c6 ?? this.c6,
-      c7: c7 ?? this.c7,
-      c8: c8 ?? this.c8,
       total: total ?? this.total,
+      remarkC1: remarkC1 ?? this.remarkC1,
+      remarkC2: remarkC2 ?? this.remarkC2,
+      remarkC3: remarkC3 ?? this.remarkC3,
+      remarkC4: remarkC4 ?? this.remarkC4,
+      remarkC5: remarkC5 ?? this.remarkC5,
+      overallRemark: overallRemark ?? this.overallRemark,
       createdAt: createdAt ?? this.createdAt,
       synced: synced ?? this.synced,
     );
@@ -2458,6 +2646,9 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     if (projectTitle.present) {
       map['project_title'] = Variable<String>(projectTitle.value);
     }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
     if (c1.present) {
       map['c1'] = Variable<int>(c1.value);
     }
@@ -2473,17 +2664,26 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     if (c5.present) {
       map['c5'] = Variable<int>(c5.value);
     }
-    if (c6.present) {
-      map['c6'] = Variable<int>(c6.value);
-    }
-    if (c7.present) {
-      map['c7'] = Variable<int>(c7.value);
-    }
-    if (c8.present) {
-      map['c8'] = Variable<int>(c8.value);
-    }
     if (total.present) {
       map['total'] = Variable<int>(total.value);
+    }
+    if (remarkC1.present) {
+      map['remark_c1'] = Variable<String>(remarkC1.value);
+    }
+    if (remarkC2.present) {
+      map['remark_c2'] = Variable<String>(remarkC2.value);
+    }
+    if (remarkC3.present) {
+      map['remark_c3'] = Variable<String>(remarkC3.value);
+    }
+    if (remarkC4.present) {
+      map['remark_c4'] = Variable<String>(remarkC4.value);
+    }
+    if (remarkC5.present) {
+      map['remark_c5'] = Variable<String>(remarkC5.value);
+    }
+    if (overallRemark.present) {
+      map['overall_remark'] = Variable<String>(overallRemark.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2502,15 +2702,19 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
           ..write('teacherName: $teacherName, ')
           ..write('projectId: $projectId, ')
           ..write('projectTitle: $projectTitle, ')
+          ..write('category: $category, ')
           ..write('c1: $c1, ')
           ..write('c2: $c2, ')
           ..write('c3: $c3, ')
           ..write('c4: $c4, ')
           ..write('c5: $c5, ')
-          ..write('c6: $c6, ')
-          ..write('c7: $c7, ')
-          ..write('c8: $c8, ')
           ..write('total: $total, ')
+          ..write('remarkC1: $remarkC1, ')
+          ..write('remarkC2: $remarkC2, ')
+          ..write('remarkC3: $remarkC3, ')
+          ..write('remarkC4: $remarkC4, ')
+          ..write('remarkC5: $remarkC5, ')
+          ..write('overallRemark: $overallRemark, ')
           ..write('createdAt: $createdAt, ')
           ..write('synced: $synced')
           ..write(')'))
@@ -3424,15 +3628,19 @@ typedef $$ProjectMarksTableCreateCompanionBuilder =
       required String teacherName,
       required String projectId,
       required String projectTitle,
+      Value<String> category,
       Value<int> c1,
       Value<int> c2,
       Value<int> c3,
       Value<int> c4,
       Value<int> c5,
-      Value<int> c6,
-      Value<int> c7,
-      Value<int> c8,
       Value<int> total,
+      Value<String> remarkC1,
+      Value<String> remarkC2,
+      Value<String> remarkC3,
+      Value<String> remarkC4,
+      Value<String> remarkC5,
+      Value<String> overallRemark,
       required DateTime createdAt,
       Value<bool> synced,
     });
@@ -3443,15 +3651,19 @@ typedef $$ProjectMarksTableUpdateCompanionBuilder =
       Value<String> teacherName,
       Value<String> projectId,
       Value<String> projectTitle,
+      Value<String> category,
       Value<int> c1,
       Value<int> c2,
       Value<int> c3,
       Value<int> c4,
       Value<int> c5,
-      Value<int> c6,
-      Value<int> c7,
-      Value<int> c8,
       Value<int> total,
+      Value<String> remarkC1,
+      Value<String> remarkC2,
+      Value<String> remarkC3,
+      Value<String> remarkC4,
+      Value<String> remarkC5,
+      Value<String> overallRemark,
       Value<DateTime> createdAt,
       Value<bool> synced,
     });
@@ -3490,6 +3702,11 @@ class $$ProjectMarksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get c1 => $composableBuilder(
     column: $table.c1,
     builder: (column) => ColumnFilters(column),
@@ -3515,23 +3732,38 @@ class $$ProjectMarksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c6 => $composableBuilder(
-    column: $table.c6,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get c7 => $composableBuilder(
-    column: $table.c7,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get c8 => $composableBuilder(
-    column: $table.c8,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<int> get total => $composableBuilder(
     column: $table.total,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarkC1 => $composableBuilder(
+    column: $table.remarkC1,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarkC2 => $composableBuilder(
+    column: $table.remarkC2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarkC3 => $composableBuilder(
+    column: $table.remarkC3,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarkC4 => $composableBuilder(
+    column: $table.remarkC4,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remarkC5 => $composableBuilder(
+    column: $table.remarkC5,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get overallRemark => $composableBuilder(
+    column: $table.overallRemark,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3580,6 +3812,11 @@ class $$ProjectMarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get c1 => $composableBuilder(
     column: $table.c1,
     builder: (column) => ColumnOrderings(column),
@@ -3605,23 +3842,38 @@ class $$ProjectMarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c6 => $composableBuilder(
-    column: $table.c6,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get c7 => $composableBuilder(
-    column: $table.c7,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get c8 => $composableBuilder(
-    column: $table.c8,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get total => $composableBuilder(
     column: $table.total,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarkC1 => $composableBuilder(
+    column: $table.remarkC1,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarkC2 => $composableBuilder(
+    column: $table.remarkC2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarkC3 => $composableBuilder(
+    column: $table.remarkC3,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarkC4 => $composableBuilder(
+    column: $table.remarkC4,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remarkC5 => $composableBuilder(
+    column: $table.remarkC5,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get overallRemark => $composableBuilder(
+    column: $table.overallRemark,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3664,6 +3916,9 @@ class $$ProjectMarksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
   GeneratedColumn<int> get c1 =>
       $composableBuilder(column: $table.c1, builder: (column) => column);
 
@@ -3679,17 +3934,28 @@ class $$ProjectMarksTableAnnotationComposer
   GeneratedColumn<int> get c5 =>
       $composableBuilder(column: $table.c5, builder: (column) => column);
 
-  GeneratedColumn<int> get c6 =>
-      $composableBuilder(column: $table.c6, builder: (column) => column);
-
-  GeneratedColumn<int> get c7 =>
-      $composableBuilder(column: $table.c7, builder: (column) => column);
-
-  GeneratedColumn<int> get c8 =>
-      $composableBuilder(column: $table.c8, builder: (column) => column);
-
   GeneratedColumn<int> get total =>
       $composableBuilder(column: $table.total, builder: (column) => column);
+
+  GeneratedColumn<String> get remarkC1 =>
+      $composableBuilder(column: $table.remarkC1, builder: (column) => column);
+
+  GeneratedColumn<String> get remarkC2 =>
+      $composableBuilder(column: $table.remarkC2, builder: (column) => column);
+
+  GeneratedColumn<String> get remarkC3 =>
+      $composableBuilder(column: $table.remarkC3, builder: (column) => column);
+
+  GeneratedColumn<String> get remarkC4 =>
+      $composableBuilder(column: $table.remarkC4, builder: (column) => column);
+
+  GeneratedColumn<String> get remarkC5 =>
+      $composableBuilder(column: $table.remarkC5, builder: (column) => column);
+
+  GeneratedColumn<String> get overallRemark => $composableBuilder(
+    column: $table.overallRemark,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3734,15 +4000,19 @@ class $$ProjectMarksTableTableManager
                 Value<String> teacherName = const Value.absent(),
                 Value<String> projectId = const Value.absent(),
                 Value<String> projectTitle = const Value.absent(),
+                Value<String> category = const Value.absent(),
                 Value<int> c1 = const Value.absent(),
                 Value<int> c2 = const Value.absent(),
                 Value<int> c3 = const Value.absent(),
                 Value<int> c4 = const Value.absent(),
                 Value<int> c5 = const Value.absent(),
-                Value<int> c6 = const Value.absent(),
-                Value<int> c7 = const Value.absent(),
-                Value<int> c8 = const Value.absent(),
                 Value<int> total = const Value.absent(),
+                Value<String> remarkC1 = const Value.absent(),
+                Value<String> remarkC2 = const Value.absent(),
+                Value<String> remarkC3 = const Value.absent(),
+                Value<String> remarkC4 = const Value.absent(),
+                Value<String> remarkC5 = const Value.absent(),
+                Value<String> overallRemark = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> synced = const Value.absent(),
               }) => ProjectMarksCompanion(
@@ -3751,15 +4021,19 @@ class $$ProjectMarksTableTableManager
                 teacherName: teacherName,
                 projectId: projectId,
                 projectTitle: projectTitle,
+                category: category,
                 c1: c1,
                 c2: c2,
                 c3: c3,
                 c4: c4,
                 c5: c5,
-                c6: c6,
-                c7: c7,
-                c8: c8,
                 total: total,
+                remarkC1: remarkC1,
+                remarkC2: remarkC2,
+                remarkC3: remarkC3,
+                remarkC4: remarkC4,
+                remarkC5: remarkC5,
+                overallRemark: overallRemark,
                 createdAt: createdAt,
                 synced: synced,
               ),
@@ -3770,15 +4044,19 @@ class $$ProjectMarksTableTableManager
                 required String teacherName,
                 required String projectId,
                 required String projectTitle,
+                Value<String> category = const Value.absent(),
                 Value<int> c1 = const Value.absent(),
                 Value<int> c2 = const Value.absent(),
                 Value<int> c3 = const Value.absent(),
                 Value<int> c4 = const Value.absent(),
                 Value<int> c5 = const Value.absent(),
-                Value<int> c6 = const Value.absent(),
-                Value<int> c7 = const Value.absent(),
-                Value<int> c8 = const Value.absent(),
                 Value<int> total = const Value.absent(),
+                Value<String> remarkC1 = const Value.absent(),
+                Value<String> remarkC2 = const Value.absent(),
+                Value<String> remarkC3 = const Value.absent(),
+                Value<String> remarkC4 = const Value.absent(),
+                Value<String> remarkC5 = const Value.absent(),
+                Value<String> overallRemark = const Value.absent(),
                 required DateTime createdAt,
                 Value<bool> synced = const Value.absent(),
               }) => ProjectMarksCompanion.insert(
@@ -3787,15 +4065,19 @@ class $$ProjectMarksTableTableManager
                 teacherName: teacherName,
                 projectId: projectId,
                 projectTitle: projectTitle,
+                category: category,
                 c1: c1,
                 c2: c2,
                 c3: c3,
                 c4: c4,
                 c5: c5,
-                c6: c6,
-                c7: c7,
-                c8: c8,
                 total: total,
+                remarkC1: remarkC1,
+                remarkC2: remarkC2,
+                remarkC3: remarkC3,
+                remarkC4: remarkC4,
+                remarkC5: remarkC5,
+                overallRemark: overallRemark,
                 createdAt: createdAt,
                 synced: synced,
               ),

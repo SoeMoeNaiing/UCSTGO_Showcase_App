@@ -351,7 +351,7 @@ class _BrandBar extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                name.isEmpty ? 'UCSTGO · SHOWCASE 2025' : 'Signed in as $name',
+                name.isEmpty ? '' : 'Signed in as $name',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -365,19 +365,24 @@ class _BrandBar extends ConsumerWidget {
           ),
         ),
         if (name.isNotEmpty)
-          TextButton(
-            onPressed: () => _confirmChangeName(context, ref),
+          TextButton.icon(
+            onPressed: () => _confirmLogout(context, ref),
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 32),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 36),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text(
-              'Change',
+            icon: const Icon(
+              Icons.logout_rounded,
+              size: 14,
+              color: AppColors.coralAlert,
+            ),
+            label: const Text(
+              'Log out',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: AppColors.royalCobalt,
+                color: AppColors.coralAlert,
               ),
             ),
           ),
@@ -386,18 +391,18 @@ class _BrandBar extends ConsumerWidget {
   }
 }
 
-Future<void> _confirmChangeName(BuildContext context, WidgetRef ref) async {
+Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surface,
       title: const Text(
-        'Change teacher name?',
+        'Log out?',
         style: TextStyle(fontWeight: FontWeight.w800),
       ),
       content: const Text(
-        'Your marks are saved under your current name. '
-        'Entering a different name will show that teacher\'s marks instead.',
+        'Your marks are saved under your name. '
+        'You can sign back in anytime with the same credentials.',
         style: TextStyle(fontSize: 13, height: 1.4),
       ),
       actions: [
@@ -407,11 +412,11 @@ Future<void> _confirmChangeName(BuildContext context, WidgetRef ref) async {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.royalCobalt,
+            backgroundColor: AppColors.coralAlert,
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: const Text('CHANGE'),
+          child: const Text('LOG OUT'),
         ),
       ],
     ),
@@ -594,7 +599,6 @@ class _RateButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = allDone ? AppColors.emeraldPop : AppColors.royalCobalt;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -603,11 +607,20 @@ class _RateButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 24),
           decoration: BoxDecoration(
-            color: bg,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color(0xFF042F2E),
+                Color(0xFF0891B2),
+                Color(0xFF0F172A),
+              ],
+              stops: [0.0, 0.5, 1.0],
+            ),
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: bg.withValues(alpha: 0.28),
+                color: const Color(0xFF0891B2).withValues(alpha: 0.30),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
