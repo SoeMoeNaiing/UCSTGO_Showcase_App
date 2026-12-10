@@ -29,6 +29,17 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (Migrator m, int from, int to) async {
+      // Safe migration: protects against PARTIAL MIGRATIONS where a
+      // column exists but the version wasn't bumped (or vice versa).
+      //
+      // Reason: drift migrations are NOT transactional by default. If
+      // ALTER TABLE succeeds for one column but the process crashes
+      // before `user_version` is bumped, the next launch sees the old
+      // version but the new column — and `addColumn` throws
+      // "duplicate column name".
+      //
+      // Wrapping each `addColumn` in try/catch makes migration safe
+      // regardless of what state the DB is in.
       if (from < 2) {
         await m.createTable(showcaseProjects);
       }
@@ -36,16 +47,29 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(projectMarks);
       }
       if (from < 4) {
-        await m.addColumn(projectMarks, projectMarks.category);
-        await m.addColumn(projectMarks, projectMarks.remarkC1);
+        try {
+          await m.addColumn(projectMarks, projectMarks.category);
+        } catch (_) {}
       }
       if (from < 5) {
-        await m.addColumn(projectMarks, projectMarks.remarkC1);
-        await m.addColumn(projectMarks, projectMarks.remarkC2);
-        await m.addColumn(projectMarks, projectMarks.remarkC3);
-        await m.addColumn(projectMarks, projectMarks.remarkC4);
-        await m.addColumn(projectMarks, projectMarks.remarkC5);
-        await m.addColumn(projectMarks, projectMarks.overallRemark);
+        try {
+          await m.addColumn(projectMarks, projectMarks.remarkC1);
+        } catch (_) {}
+        try {
+          await m.addColumn(projectMarks, projectMarks.remarkC2);
+        } catch (_) {}
+        try {
+          await m.addColumn(projectMarks, projectMarks.remarkC3);
+        } catch (_) {}
+        try {
+          await m.addColumn(projectMarks, projectMarks.remarkC4);
+        } catch (_) {}
+        try {
+          await m.addColumn(projectMarks, projectMarks.remarkC5);
+        } catch (_) {}
+        try {
+          await m.addColumn(projectMarks, projectMarks.overallRemark);
+        } catch (_) {}
       }
     },
   );
@@ -446,6 +470,27 @@ class AppDatabase extends _$AppDatabase {
     return await (delete(projectMarks)
           ..where((t) => t.teacherName.equals(teacherName)))
         .go();
+  }
+
+  /// Insert marks from the server (already synced) into local DB.
+  /// Skips if eventId already exists, otherwise inserts with synced=true.
+  Future<int> upsertSyncedMarks(List<ProjectMarksCompanion> items) async {
+    var count = 0;
+    await transaction(() async {
+      for (final item in items) {
+        final eventId = item.eventId.value;
+        final existing = await (select(projectMarks)
+              ..where((t) => t.eventId.equals(eventId))
+              ..limit(1))
+            .getSingleOrNull();
+        if (existing == null) {
+          await into(projectMarks)
+              .insert(item.copyWith(synced: const Value(true)));
+          count++;
+        }
+      }
+    });
+    return count;
   }
 
   Future<List<String>> getActiveTracks() async {

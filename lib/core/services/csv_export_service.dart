@@ -1,10 +1,13 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 import '../database/app_database.dart';
 
 class CsvExportService {
+  /// Target folder name — same on every platform.
+  static const String kFolderName = 'Projects Marking';
+
   static String _cell(Object? v) {
     final s = (v ?? '').toString();
     if (s.contains(',') ||
@@ -16,24 +19,57 @@ class CsvExportService {
     return s;
   }
 
+  /// Returns the folder path being used, or null if permission failed.
+  /// Useful for showing "Saved to /storage/.../Projects Marking" in a toast.
+  static Future<String?> resolveTargetFolder() async {
+    if (Platform.isAndroid) {
+      // Request MANAGE_EXTERNAL_STORAGE (Android 11+)
+      // or WRITE_EXTERNAL_STORAGE (Android 10-)
+      if (!await Permission.manageExternalStorage.isGranted) {
+        final status = await Permission.manageExternalStorage.request();
+        if (!status.isGranted) {
+          return null;
+        }
+      }
+      return '/storage/emulated/0/$kFolderName';
+    }
+
+    if (Platform.isIOS) {
+      final home = Platform.environment['HOME'] ?? '';
+      return '$home/Documents/$kFolderName';
+    }
+
+    if (Platform.isWindows) {
+      final home = Platform.environment['USERPROFILE'] ?? '';
+      return '$home\\$kFolderName';
+    }
+
+    // Linux, macOS
+    final home = Platform.environment['HOME'] ?? '';
+    return '$home/$kFolderName';
+  }
+
+  /// Save CSV to the "Projects Marking" folder.
+  /// Returns the full file path, or null on failure (permission denied,
+  /// I/O error, etc).
   static Future<String?> saveCsv({
     required String filename,
     required String csv,
   }) async {
-    final location = await getSaveLocation(
-      suggestedName: filename,
-      acceptedTypeGroups: [
-        const XTypeGroup(
-          label: 'CSV',
-          extensions: <String>['csv'],
-          mimeTypes: <String>['text/csv'],
-        ),
-      ],
-    );
-    if (location == null) return null;
-    final file = File(location.path);
-    await file.writeAsString(csv, flush: true);
-    return location.path;
+    final folderPath = await resolveTargetFolder();
+    if (folderPath == null) return null;
+
+    try {
+      final dir = Directory(folderPath);
+      if (!await dir.exists()) {
+        await dir.create(recursive: true);
+      }
+      final file = File('$folderPath/$filename');
+      await file.writeAsString(csv, flush: true);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
   }
 
   static const String myMarksHeader =

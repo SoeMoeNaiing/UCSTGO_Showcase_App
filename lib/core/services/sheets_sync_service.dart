@@ -537,6 +537,35 @@ class SheetsSyncService {
     }
   }
 
+  /// Pull all marks for a specific teacher from the sheet.
+  Future<List<Map<String, dynamic>>?> pullTeacherMarks(
+      String teacherName) async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'allmarks',
+        'name': teacherName,
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+        return null;
+      }
+      final raw = decoded['marks'] as List<dynamic>? ?? const [];
+      return raw
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> _postPayload(Map<String, Object?> payload) async {
     final uri = Uri.parse(_webhookUrl.trim());
     // ignore: avoid_print

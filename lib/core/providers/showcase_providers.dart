@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -170,12 +171,6 @@ final activeTracksProvider = FutureProvider<List<String>>((ref) async {
 
 /// Device-scoped rated-project set. Reads from SQLite.
 /// Source of truth for "one rating per project per device".
-final ratedProjectIdsProvider = FutureProvider<Set<String>>((ref) async {
-  final db = ref.watch(appDatabaseProvider);
-  final deviceId =
-      await ref.read(deviceIdServiceProvider).getOrCreateDeviceId();
-  return db.getRatedProjectIds(deviceId);
-});
 
 
 // ───────────────────────────────────────────────────────────
@@ -499,4 +494,52 @@ final allMarksCompletionProvider = FutureProvider.autoDispose<({
     teachers: teachers,
     totalProjects: total,
   );
+});
+
+// ───────────────────────────────────────────────────────────
+// Pull teacher's own marks from server (for cross-device sync)
+// ───────────────────────────────────────────────────────────
+
+final teacherMarksPullerProvider =
+    FutureProvider.family<int, String>((ref, teacherName) async {
+  final sync = ref.watch(sheetsSyncServiceProvider);
+  final db = ref.watch(appDatabaseProvider);
+
+  final raw = await sync.pullTeacherMarks(teacherName);
+  if (raw == null || raw.isEmpty) return 0;
+
+  final companions = <ProjectMarksCompanion>[];
+  for (final m in raw) {
+    final eventId = (m['eventId'] ?? '').toString().trim();
+    final projectId = (m['projectId'] ?? '').toString().trim();
+    if (eventId.isEmpty || projectId.isEmpty) continue;
+
+    final createdAtRaw = (m['createdAt'] ?? '').toString().trim();
+    final createdAt =
+        DateTime.tryParse(createdAtRaw) ?? DateTime.now().toUtc();
+
+    companions.add(ProjectMarksCompanion.insert(
+      eventId: eventId,
+      teacherName: teacherName,
+      projectId: projectId,
+      projectTitle: (m['projectTitle'] ?? '').toString().trim(),
+      category: Value((m['category'] ?? '').toString().trim()),
+      c1: Value((m['c1'] as num?)?.toInt() ?? 0),
+      c2: Value((m['c2'] as num?)?.toInt() ?? 0),
+      c3: Value((m['c3'] as num?)?.toInt() ?? 0),
+      c4: Value((m['c4'] as num?)?.toInt() ?? 0),
+      c5: Value((m['c5'] as num?)?.toInt() ?? 0),
+      total: Value((m['total'] as num?)?.toInt() ?? 0),
+      remarkC1: Value((m['remarkC1'] ?? '').toString()),
+      remarkC2: Value((m['remarkC2'] ?? '').toString()),
+      remarkC3: Value((m['remarkC3'] ?? '').toString()),
+      remarkC4: Value((m['remarkC4'] ?? '').toString()),
+      remarkC5: Value((m['remarkC5'] ?? '').toString()),
+      overallRemark: Value((m['overallRemark'] ?? '').toString()),
+      createdAt: createdAt,
+    ));
+  }
+
+  if (companions.isEmpty) return 0;
+  return db.upsertSyncedMarks(companions);
 });

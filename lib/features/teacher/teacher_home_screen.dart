@@ -59,6 +59,21 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       // ensures this doesn't stack with the periodic timer.
       // ignore: discarded_futures
       ref.read(rankingsProvider.notifier).refresh();
+      // Pull this teacher's marks from server for cross-device sync.
+      final teacherName = ref.read(teacherNameProvider);
+      if (teacherName != null) {
+        // ignore: discarded_futures
+        Future.microtask(() async {
+          try {
+            await ref.read(teacherMarksPullerProvider(teacherName).future);
+            if (mounted) {
+              ref.invalidate(teacherMarkingStateProvider);
+              ref.invalidate(allMarksSummaryProvider);
+            }
+          } catch (_) {}
+        });
+      }
+
     });
     // Auto-refresh every 30s while home is visible.
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -131,11 +146,24 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       filename: 'ucstgo_my_marks_${safeName}_$stamp.csv',
       csv: csv,
     );
-    if (mounted && path != null) {
+    if (!mounted) return;
+    if (path != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Saved: $path'),
+          content: Text('Saved to: $path'),
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save. Go to Settings → Apps → Project Evaluation → '
+            'Permissions → All files access → Allow.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 6),
         ),
       );
     }
@@ -168,11 +196,23 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       filename: 'ucstgo_all_marks_$stamp.csv',
       csv: csv,
     );
-    if (mounted && path != null) {
+    if (!mounted) return;
+    if (path != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Saved: $path'),
+          content: Text('Saved to: $path'),
           behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not save. Check storage permission in Settings.',
+          ),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 6),
         ),
       );
     }
@@ -263,6 +303,11 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
                   await ref
                       .read(sheetsSyncServiceProvider)
                       .syncPending();
+                  final tName = ref.read(teacherNameProvider);
+                  if (tName != null) {
+                    await ref
+                        .read(teacherMarksPullerProvider(tName).future);
+                  }
                   ref.invalidate(remoteMarksSummaryProvider);
                   ref.invalidate(allMarksSummaryProvider);
                   ref.invalidate(teacherMarkingStateProvider);
@@ -289,7 +334,6 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
                     enabled: total > 0,
                     allDone: allDone,
                     onTap: () {
-                      ref.invalidate(ratedProjectIdsProvider);
                       context.go('/rating');
                     },
                   ),
