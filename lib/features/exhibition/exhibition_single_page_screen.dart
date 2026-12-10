@@ -325,76 +325,45 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
 // ──────────────────────────────────────────────────────────────
 // Brand bar — column layout, LARGER, centered
 // ──────────────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────────
+// Brand bar — curved university name ON TOP, logo BELOW
+// ──────────────────────────────────────────────────────────────
 class _BrandBar extends StatelessWidget {
   const _BrandBar();
 
+  static const double _logoSize = 150;
+  static const double _arcAngle = 1.92; // Wide sweep so a 150px logo nests inside
+
   @override
   Widget build(BuildContext context) {
+    const arcStyle = TextStyle(
+      fontFamily: _kBrandFont,
+      fontFamilyFallback: ['Roboto', 'Inter', 'Helvetica'],
+      fontSize: 32,
+      fontWeight: FontWeight.w900,
+      color: AppColors.textPrimary,
+      letterSpacing: 0.8,
+      height: 1.05,
+    );
+
     return _TransBox(
       alpha: 0.10,
       borderAlpha: 0.30,
       borderRadius: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Logo — bigger
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: AppColors.borderSubtle.withValues(alpha: 0.4),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.royalCobalt.withValues(alpha: 0.15),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: Image.asset(
-                'assets/images/Logo_ucst.png',
-                width: 150,
-                height: 150,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const SizedBox(
-                  width: 150,
-                  height: 150,
-                  child: Icon(
-                    Icons.school_rounded,
-                    color: AppColors.royalCobalt,
-                    size: 50,
-                  ),
-                ),
-              ),
-            ),
+          // ── 1 & 2. Full-size 32px arc + 150px logo nested inside ──
+          _CurvedBadgeLogo(
+            text: 'University of Computer Studies, Taungoo',
+            arcAngle: _arcAngle,
+            style: arcStyle,
+            logoSize: _logoSize,
           ),
-          const SizedBox(height: 30),
+          const SizedBox(height: 5),
 
-          // University name — bigger, bolder
-          Text(
-            'University of Computer Studies, Taungoo',
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontFamily: _kBrandFont,
-              fontFamilyFallback: ['Roboto', 'Inter', 'Helvetica'],
-              fontSize: 35,
-              fontWeight: FontWeight.w900,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.4,
-              height: 1.05,
-            ),
-          ),
-          const SizedBox(height: 2),
-
-          // Subtitle + LIVE badge
+          // ── 3. Subtitle + LIVE badge ─────────────────────────────
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -457,7 +426,167 @@ class _BrandBar extends StatelessWidget {
   }
 }
 
+class _CurvedBadgeLogo extends StatelessWidget {
+  const _CurvedBadgeLogo({
+    required this.text,
+    required this.style,
+    required this.arcAngle,
+    required this.logoSize,
+  });
 
+  final String text;
+  final TextStyle style;
+  final double arcAngle;
+  final double logoSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final painter = _ArcTextPainter(
+      text: text,
+      style: style,
+      arcAngle: arcAngle,
+    );
+    final arcSize = painter.naturalSize;
+    painter.dispose();
+
+    // Tucks the logo into the arch while leaving room for the text baseline
+    // Larger value = pushed further downward
+final double logoTop = (arcSize.height * 0.35).clamp(36.0, arcSize.height * 0.9);
+final double totalHeight = math.max(arcSize.height, logoTop + logoSize + 8);
+    final double totalWidth = math.max(arcSize.width, logoSize + 32);
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: totalWidth,
+        height: totalHeight,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            SizedBox(
+              width: arcSize.width,
+              height: arcSize.height,
+              child: CustomPaint(
+                painter: _ArcTextPainter(
+                  text: text,
+                  style: style,
+                  arcAngle: arcAngle,
+                ),
+              ),
+            ),
+            Positioned(
+              top: logoTop,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppColors.borderSubtle.withValues(alpha: 0.4),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.royalCobalt.withValues(alpha: 0.15),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(5),
+                  child: Image.asset(
+                    'assets/images/Logo_ucst.png',
+                    width: logoSize,
+                    height: logoSize,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => SizedBox(
+                      width: logoSize,
+                      height: logoSize,
+                      child: const Icon(
+                        Icons.school_rounded,
+                        color: AppColors.royalCobalt,
+                        size: 50,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcTextPainter extends CustomPainter {
+  _ArcTextPainter({
+    required this.text,
+    required this.style,
+    required this.arcAngle,
+  });
+
+  final String text;
+  final TextStyle style;
+  final double arcAngle;
+
+  late final List<TextPainter> _chars = _buildChars();
+  late final double _lineHeight =
+      _chars.isEmpty ? 0.0 : _chars.map((p) => p.height).reduce(math.max);
+  late final double _totalWidth =
+      _chars.fold<double>(0.0, (sum, p) => sum + p.width);
+
+  double get _radius => arcAngle == 0 ? 1e6 : _totalWidth / arcAngle;
+  double get _halfAngle => arcAngle / 2;
+
+  List<TextPainter> _buildChars() => [
+        for (final ch in text.characters)
+          TextPainter(
+            text: TextSpan(text: ch, style: style),
+            textDirection: TextDirection.ltr,
+          )..layout(),
+      ];
+
+  Size get naturalSize {
+    final r = _radius;
+    final w = 2 * r * math.sin(_halfAngle) + _lineHeight;
+    final h = r * (1 - math.cos(_halfAngle)) + _lineHeight * 1.2;
+    return Size(w, h);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = _radius;
+    final cx = size.width / 2;
+    final cy = size.height - _lineHeight * 0.5 + r * math.cos(_halfAngle);
+
+    var travelled = 0.0;
+    for (final tp in _chars) {
+      final mid = travelled + tp.width / 2;
+      final theta = -_halfAngle + mid / r;
+      final x = cx + r * math.sin(theta);
+      final y = cy - r * math.cos(theta);
+
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(theta);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+
+      travelled += tp.width;
+    }
+  }
+
+  void dispose() {
+    for (final tp in _chars) {
+      tp.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArcTextPainter old) =>
+      old.text != text || old.style != style || old.arcAngle != arcAngle;
+}
 class _EmojiRow extends StatelessWidget {
   const _EmojiRow({
     required this.cooldownUntilFor,
