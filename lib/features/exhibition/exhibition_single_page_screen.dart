@@ -17,6 +17,16 @@ import 'dart:math' as math;
 const Duration kCelebrationDuration = Duration(milliseconds: 1400);
 const Duration kSameReactionCooldown = Duration(seconds: 8);
 
+// ── Combo thresholds → burst amount ────────────────────────
+// Each tap inside _comboWindow bumps a combo counter.
+// Counter feeds amountFromThresholds() → [0.9 .. 2.1].
+// TUNE: taps required to reach each tier (1, 3, 6, 10, 15 taps)
+const List<int> _comboThresholds = [1, 3, 6, 10, 15];
+// TUNE: amount at each tier — bigger = more particles, bigger size, stronger flash
+const List<double> _comboAmounts = [1.1, 1.5, 1.9, 2.3, 2.8];
+// TUNE: rolling window — tap within this gap to keep the combo alive
+const Duration _comboWindow = Duration(seconds: 3);
+
 const String _kBrandFont = 'Poppins';
 
 // ──────────────────────────────────────────────────────────────
@@ -276,7 +286,7 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
                       .fadeIn(duration: 400.ms)
                       .slideY(begin: -0.12, end: 0),
 
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 18),
 
                   // 2) CHARTS — visible, compact
                   Expanded(
@@ -298,11 +308,11 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
                         .fadeIn(delay: 200.ms, duration: 400.ms),
                   ),
 
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 2),
 
                   // 3) EMOJIS — smaller, tighter, at bottom
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: _EmojiRow(
                       cooldownUntilFor: _cooldownUntilFor,
                       onTap: _onEmotionTap,
@@ -479,18 +489,8 @@ final double totalHeight = math.max(arcSize.height, logoTop + logoSize + 8);
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppColors.borderSubtle.withValues(alpha: 0.4),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.royalCobalt.withValues(alpha: 0.15),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(5),
@@ -607,7 +607,8 @@ class _EmojiRow extends StatelessWidget {
         vertical: 3,
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           for (var i = 0; i < _reactions.length; i++)
             Expanded(
@@ -655,7 +656,7 @@ double amountFromThresholds(
 // ──────────────────────────────────────────────────────────────
 
 class _ReactionButton extends StatefulWidget {
-  final double amount = 1.0;
+  final double amount = 5.0;
   const _ReactionButton({
     
     required this.reaction,
@@ -701,6 +702,20 @@ class _ReactionButtonState extends State<_ReactionButton>
 
   Timer? _cooldownTimer;
   int _cooldownSeconds = 0;
+
+  int _comboCount = 0;
+  DateTime? _lastComboAt;
+
+  void _bumpCombo() {
+    final now = DateTime.now();
+    if (_lastComboAt == null ||
+        now.difference(_lastComboAt!) > _comboWindow) {
+      _comboCount = 1;
+    } else {
+      _comboCount++;
+    }
+    _lastComboAt = now;
+  }
 
   @override
   void dispose() {
@@ -771,7 +786,13 @@ class _ReactionButtonState extends State<_ReactionButton>
       setState(() => _cooldownSeconds = 0);
     }
 
-    _activeAmount = widget.amount.clamp(0.4, 2.2);
+    _bumpCombo();
+    final comboAmount = amountFromThresholds(
+      _comboCount,
+      thresholds: _comboThresholds,
+      amounts: _comboAmounts,
+    );
+    _activeAmount = (comboAmount * widget.amount).clamp(0.4, 2.6);
     _burstNonce++;
 
     if (_activeAmount >= 1.4) {
@@ -908,7 +929,7 @@ class _ReactionButtonState extends State<_ReactionButton>
   @override
   Widget build(BuildContext context) {
     final accent = widget.reaction.accent;
-    final effectiveAmount = widget.amount.clamp(0.4, 2.2);
+    final effectiveAmount = _activeAmount;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -918,19 +939,17 @@ class _ReactionButtonState extends State<_ReactionButton>
       onTap: _handleTap,
       child: LayoutBuilder(
         builder: (ctx, c) {
-          final size = math.min(
-            math.min(c.maxWidth, c.maxHeight),
-            92.0,
-          );
+          final double availableHeight = (c.maxHeight - 32.0).clamp(20.0, 145.0);
+          final double size = math.min(c.maxWidth, availableHeight);
 
-          final svgSize = size * 0.74;
+          final svgSize = size * 0.89;
           final labelSize = math.max(9.0, size * 0.11);
 
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(
-                height: size,
+                height: size + 12,
                 child: Stack(
                   alignment: Alignment.center,
                   clipBehavior: Clip.none,
@@ -1101,24 +1120,27 @@ class _MiniBurst extends StatelessWidget {
   const _MiniBurst({
     required this.progress,
     required this.color,
-    required this.seed, required double amount,
+    required this.seed,
+    required this.amount,
   });
 
   final double progress;
   final Color color;
   final int seed;
+  final double amount;
 
   @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: SizedBox(
-        width: 180,
-        height: 180,
+        width: 260,
+        height: 260,
         child: CustomPaint(
           painter: _BurstPainter(
             progress: progress.clamp(0.0, 1.0),
             baseColor: color,
             seed: seed,
+            amount: amount,
           ),
         ),
       ),
@@ -1126,18 +1148,46 @@ class _MiniBurst extends StatelessWidget {
   }
 }
 
-enum _ParticleType { circle, confetti, sparkle, streak }
+enum _ParticleType { circle, confetti, star5, heart, emoji, streak }
 
 class _BurstPainter extends CustomPainter {
   _BurstPainter({
     required this.progress,
     required this.baseColor,
     required this.seed,
+    required this.amount,
   });
 
   final double progress;
   final Color baseColor;
   final int seed;
+  final double amount;
+
+  static const _emojiGlyphs = ['✨', '🎉', '⭐', '💖', '🎊', '⚡', '💫', '🌟', '🎈'];
+  static const _festivePalette = [
+    Color(0xFFFF5252), // coral
+    Color(0xFFFFC233), // amber
+    Color(0xFF4DD0E1), // cyan
+    Color(0xFF5CDB95), // mint
+    Color(0xFFA78BFA), // violet
+    Color(0xFFFF79B6), // pink
+    Color(0xFFFFFFFF), // white
+  ];
+
+  static final Map<String, TextPainter> _emojiCache = {};
+
+  static TextPainter _emojiPainter(String glyph) {
+    return _emojiCache.putIfAbsent(glyph, () {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: glyph,
+          style: const TextStyle(fontSize: 22, height: 1.0),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      return tp;
+    });
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1145,107 +1195,237 @@ class _BurstPainter extends CustomPainter {
 
     final center = Offset(size.width / 2, size.height / 2);
     final rng = math.Random(seed);
+    // TUNE: max intensity clamp — keep >= last entry of _comboAmounts
+final intensity = amount.clamp(0.4, 2.8);
 
-    // Explosive outward curve (fast pop, gentle slow-down)
+    // Fast-out travel, gentle coast.
     final burstEase = Curves.easeOutCubic.transform(progress);
-    // Gravity curve (accelerates downward over time)
-    final gravityOffset = math.pow(progress, 2.2) * 34.0;
+    // Stronger gravity so particles fall like real confetti.
+    final gravity = math.pow(progress, 2.1) * 46.0 * (0.8 + intensity * 0.2);
 
-    // 1. Celebratory Shockwave Ring (fades out early)
-    if (progress < 0.55) {
-      final ringProgress = progress / 0.55;
-      final ringEase = Curves.easeOutQuad.transform(ringProgress);
-      final ringPaint = Paint()
-        ..color = baseColor.withValues(alpha: (1.0 - ringProgress) * 0.45)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = (1.0 - ringProgress) * 3.5;
+    // Smooth fade-out — no hard step.
+    final fadeAlpha = progress < 0.6
+        ? 1.0
+        : Curves.easeOutCubic.transform(
+            (1.0 - (progress - 0.6) / 0.4).clamp(0.0, 1.0));
 
-      canvas.drawCircle(center, 12.0 + ringEase * 48.0, ringPaint);
+    // Elastic pop-in with overshoot.
+    final popIn = progress < 0.16
+        ? Curves.easeOutBack.transform((progress / 0.16).clamp(0.0, 1.0))
+        : 1.0;
+
+    final glowPulse = progress < 0.2
+        ? progress / 0.2
+        : progress < 0.75
+            ? 1.0
+            : (1.0 - (progress - 0.75) / 0.25).clamp(0.0, 1.0);
+
+    // ── POP flash — bright white bloom at t=0 ──────────────
+    if (progress < 0.18) {
+      // TUNE: 0.85 = base flash brightness · (0.6 + 0.4·intensity) = tier scale
+      final flashAlpha =
+          (1.0 - progress / 0.18) * 0.95 * (0.7 + 0.4 * intensity);
+      canvas.drawCircle(
+        center,
+        22.0 + progress * 90.0,
+        Paint()
+          ..color = const Color.fromARGB(255, 255, 255, 255).withValues(alpha: flashAlpha)
+          ..blendMode = BlendMode.plus
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14.0),
+      );
     }
 
-    // Build a lively palette from the base color
-    final hsl = HSLColor.fromColor(baseColor);
-    final palette = [
-      baseColor,
-      hsl.withLightness((hsl.lightness + 0.22).clamp(0.0, 1.0)).toColor(),
-      hsl.withLightness((hsl.lightness - 0.12).clamp(0.0, 1.0)).toColor(),
-      hsl.withHue((hsl.hue + 25) % 360).toColor(), // Subtle celebratory accent
-    ];
+    // ── Shockwave ring — soft halo + crisp core ────────────
+    if (progress < 0.6) {
+      final rp = progress / 0.6;
+      final rpEase = Curves.easeOutQuart.transform(rp);
+      final ringFade = (1.0 - rp) * (1.0 - rp);
+      final radius = 10.0 + rpEase * (62.0 + 8.0 * intensity);
 
-    // 2. Render 36 dense particles
-    const particleCount = 36;
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          // TUNE: 0.55 = ring halo alpha — lower for subtler glow
+          ..color = baseColor.withValues(
+              alpha: (ringFade * 0.42 * (0.7 + 0.3 * intensity))
+                  .clamp(0.0, 1.0))
+          ..style = PaintingStyle.stroke
+          // TUNE: 10.0 = base ring width · 2.0 = intensity bonus
+          ..strokeWidth = (9.0 + 2.5 * intensity) * (1.0 - rp)
+          // TUNE: ring halo blur — lower = crisper, higher = hazier
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0),
+      );
+      canvas.drawCircle(
+        center,
+        radius,
+        Paint()
+          ..color = Colors.white.withValues(alpha: ringFade * 0.85)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0 * (1.0 - rp),
+      );
+    }
+
+    // ── Particle count grows with intensity ────────────────
+    // TUNE: particle count curve — (slope × intensity) + base, then clamp
+    // tier-0 ≈ 56  ·  tier-max ≈ 98
+    final particleCount =
+        (30 * intensity + 26).round().clamp(30, 100);
+
     for (var i = 0; i < particleCount; i++) {
-      // Distribute evenly around 360° with organic jitter
       final baseAngle = (i / particleCount) * 2 * math.pi;
-      final angle = baseAngle + (rng.nextDouble() - 0.5) * 0.45;
+      final angle = baseAngle + (rng.nextDouble() - 0.5) * 0.55;
 
-      // Mix inner filler particles and outer high-velocity particles
       final isOuter = i % 3 != 0;
-      final maxDist = isOuter
-          ? 42.0 + rng.nextDouble() * 44.0
-          : 14.0 + rng.nextDouble() * 32.0;
+      final reach = isOuter
+          ? (55.0 + rng.nextDouble() * 58.0) * (0.85 + 0.15 * intensity)
+          : (18.0 + rng.nextDouble() * 36.0) * (0.85 + 0.15 * intensity);
 
-      final dist = maxDist * burstEase;
-      final dx = center.dx + math.cos(angle) * dist;
-      final dy = center.dy + math.sin(angle) * dist - (burstEase * 14.0) + gravityOffset;
+      final drift = (rng.nextDouble() - 0.5) * 16.0 * burstEase;
+      final driftAngle = angle + math.pi / 2;
 
-      // Pop-in scale, then shrink gently at the very end
-      final scale = progress < 0.15
-          ? (progress / 0.15)
-          : (1.0 - math.pow(progress, 3) * 0.45);
+      final dist = reach * burstEase;
+      final dx = center.dx +
+          math.cos(angle) * dist +
+          math.cos(driftAngle) * drift;
+      final dy = center.dy +
+          math.sin(angle) * dist +
+          math.sin(driftAngle) * drift -
+          (burstEase * 18.0) +
+          gravity;
 
-      // Hold full brightness longer before fading out
-      final opacity = progress < 0.65
-          ? 1.0
-          : (1.0 - ((progress - 0.65) / 0.35)).clamp(0.0, 1.0);
+      final shrink = 1.0 - progress * progress * 0.5;
+      final scale = popIn * shrink;
 
-      final particleColor = palette[rng.nextInt(palette.length)]
-          .withValues(alpha: opacity);
+      // ── Colourful palette pick ──────────────────────────
+      final roll = rng.nextDouble();
+      final Color pick =
+          roll < 0.25 ? baseColor : _festivePalette[rng.nextInt(_festivePalette.length)];
+      final particleColor = pick.withValues(alpha: fadeAlpha);
 
-      final type = _ParticleType.values[rng.nextInt(_ParticleType.values.length)];
-      final particleSize = (3.2 + rng.nextDouble() * 4.8) * scale;
-      final spin = (rng.nextDouble() - 0.5) * 8.0 * progress;
+      // ── Shape pick (weighted) ───────────────────────────
+      final tr = rng.nextDouble();
+      final _ParticleType type;
+      if (tr < 0.22) {
+        type = _ParticleType.emoji;      // ✨🎉⭐💖🎊
+      } else if (tr < 0.4) {
+        type = _ParticleType.star5;
+      } else if (tr < 0.55) {
+        type = _ParticleType.heart;
+      } else if (tr < 0.75) {
+        type = _ParticleType.confetti;
+      } else if (tr < 0.9) {
+        type = _ParticleType.circle;
+      } else {
+        type = _ParticleType.streak;
+      }
+
+      // TUNE: size growth per tier — 1.00 at tier-0 → 1.42 at tier-max
+      final sizeBoost = 0.85 + 0.20 * intensity;
+      final baseSize = (4.5 + rng.nextDouble() * 5.5) * sizeBoost;
+      final pSize = baseSize * scale;
+      final spin = (rng.nextDouble() - 0.5) * 10.0 * progress;
+      final phase = rng.nextDouble() * math.pi * 2;
 
       canvas.save();
       canvas.translate(dx, dy);
       canvas.rotate(angle + spin);
 
+      // ── Glow halo behind EVERY particle ────────────────
+      if (pSize > 0.8 && glowPulse > 0.05) {
+        canvas.drawCircle(
+          Offset.zero,
+          // TUNE: 1.5 = halo radius multiplier (was 1.9)
+          pSize * 0.1,
+          Paint()
+            // TUNE: 0.22 base glow alpha (was 0.35) — lower = crisper particles
+            // TUNE: 0.18 intensity bonus (was 0.35)
+            ..color = pick.withValues(
+                alpha: (fadeAlpha * glowPulse * (0.22 + 0.18 * intensity))
+                    .clamp(0.0, 0.75))
+            ..blendMode = BlendMode.plus
+            ..maskFilter = MaskFilter.blur(
+              BlurStyle.normal,
+              // TUNE: glow blur radius — lower = tighter halo
+              (2.4 + pSize * 0.45) * (0.65 + 0.35 * intensity),
+            ),
+        );
+      }
+
       final paint = Paint()..color = particleColor;
 
       switch (type) {
         case _ParticleType.circle:
-          canvas.drawCircle(Offset.zero, particleSize * 0.55, paint);
+          canvas.drawCircle(Offset.zero, pSize * 0.6, paint);
+          canvas.drawCircle(
+            Offset.zero,
+            pSize * 0.25,
+            Paint()
+              ..color = Colors.white.withValues(alpha: fadeAlpha * 0.9)
+              ..blendMode = BlendMode.plus,
+          );
           break;
 
         case _ParticleType.confetti:
-          // Fluttering rectangular confetti
-          final flutter = math.cos(progress * 14.0 + i);
+          final flip = math.cos(progress * 14.0 + phase);
+          final w = (pSize * 1.5 * flip.abs()).clamp(0.8, pSize * 1.5);
+          final h = (pSize * 0.75).clamp(1.2, pSize);
           canvas.drawRRect(
             RRect.fromRectAndRadius(
-              Rect.fromCenter(
-                center: Offset.zero,
-                width: particleSize * 1.35,
-                height: (particleSize * 0.65 * flutter.abs()).clamp(1.5, particleSize),
-              ),
+              Rect.fromCenter(center: Offset.zero, width: w, height: h),
               const Radius.circular(1.5),
             ),
             paint,
           );
           break;
 
-        case _ParticleType.sparkle:
-          // 4-point celebratory star
-          _drawStar(canvas, particleSize * 0.85, paint);
+        case _ParticleType.star5:
+          final twinkle =
+              0.75 + 0.25 * math.sin(progress * math.pi * 5 + phase);
+          _draw5Star(canvas, pSize * 1.1 * twinkle, paint);
+          canvas.drawCircle(
+            Offset.zero,
+            pSize * 0.28 * twinkle,
+            Paint()
+              ..color = Colors.white.withValues(alpha: fadeAlpha * 0.9)
+              ..blendMode = BlendMode.plus,
+          );
+          break;
+
+        case _ParticleType.heart:
+          _drawHeart(canvas, pSize * 1.4, paint);
+          break;
+
+        case _ParticleType.emoji:
+          final glyph = _emojiGlyphs[rng.nextInt(_emojiGlyphs.length)];
+          final tp = _emojiPainter(glyph);
+          final emojiSize = (20.0 + rng.nextDouble() * 10.0) * scale;
+          final emojiScale = emojiSize / 22.0;
+          canvas.save();
+          canvas.scale(emojiScale * (0.9 + 0.1 * math.sin(progress * 8)));
+          canvas.translate(-tp.width / 2, -tp.height / 2);
+          tp.paint(canvas, Offset.zero);
+          canvas.restore();
           break;
 
         case _ParticleType.streak:
-          // Fast-moving light trail aligned to travel angle
-          canvas.rotate(-spin); // Align strictly to trajectory
-          paint
-            ..strokeWidth = 2.0 * scale
-            ..strokeCap = StrokeCap.round;
-          final streakLen = (1.0 - progress) * 10.0;
-          canvas.drawLine(Offset(-streakLen, 0), Offset.zero, paint);
+          canvas.rotate(-spin);
+          final streakLen = (1.0 - progress) * 16.0 + 5.0;
+          final strokeW = (2.6 * scale).clamp(0.8, 4.5);
+          final path = Path()
+            ..moveTo(-streakLen, 0)
+            ..lineTo(0, -strokeW / 2)
+            ..lineTo(0, strokeW / 2)
+            ..close();
+          paint.maskFilter = MaskFilter.blur(BlurStyle.normal, 1.0);
+          canvas.drawPath(path, paint);
+          canvas.drawCircle(
+            Offset.zero,
+            strokeW * 0.55,
+            Paint()
+              ..color = Colors.white.withValues(alpha: fadeAlpha * 0.9)
+              ..blendMode = BlendMode.plus,
+          );
           break;
       }
 
@@ -1253,12 +1433,12 @@ class _BurstPainter extends CustomPainter {
     }
   }
 
-  void _drawStar(Canvas canvas, double radius, Paint paint) {
+  void _draw5Star(Canvas canvas, double radius, Paint paint) {
     final path = Path();
-    final inner = radius * 0.32;
-    for (var i = 0; i < 8; i++) {
+    final inner = radius * 0.42;
+    for (var i = 0; i < 10; i++) {
       final r = i.isEven ? radius : inner;
-      final a = (i * math.pi) / 4;
+      final a = -math.pi / 2 + (i * math.pi) / 5;
       final x = math.cos(a) * r;
       final y = math.sin(a) * r;
       if (i == 0) {
@@ -1271,28 +1451,46 @@ class _BurstPainter extends CustomPainter {
     canvas.drawPath(path, paint);
   }
 
+  void _drawHeart(Canvas canvas, double size, Paint paint) {
+    final s = size;
+    final path = Path()
+      ..moveTo(0, s * 0.5)
+      ..cubicTo(-s * 0.9, -s * 0.3, -s * 0.5, -s * 1.1, 0, -s * 0.45)
+      ..cubicTo(s * 0.5, -s * 1.1, s * 0.9, -s * 0.3, 0, s * 0.5)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
   @override
   bool shouldRepaint(covariant _BurstPainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.baseColor != baseColor ||
-        oldDelegate.seed != seed;
+        oldDelegate.seed != seed ||
+        oldDelegate.amount != amount;
   }
 }
+
 
 // ──────────────────────────────────────────────────────────────
 // Bar chart — compact + compact count formatting
 // ──────────────────────────────────────────────────────────────
 class _BarChartBox extends StatelessWidget {
-  const _BarChartBox({required this.counts, required this.maxCount});
+  const _BarChartBox({
+    required this.counts,
+    required this.maxCount,
+    this.scale = 0.78,
+  });
   final Map<String, int> counts;
   final int maxCount;
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
+    final s = scale.clamp(0.5, 1.2);
     return _TransBox(
       alpha: 0.06,
       borderAlpha: 0.28,
-      padding: const EdgeInsets.all(6),
+      padding: EdgeInsets.all(5 * s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1301,7 +1499,7 @@ class _BarChartBox extends StatelessWidget {
             label: 'LIVE FEEDBACK',
             badgeText: 'TODAY',
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 3 * s),
           Expanded(
             child: Column(
               children: [
@@ -1313,9 +1511,10 @@ class _BarChartBox extends StatelessWidget {
                       chartColor: _chartColors[i],
                       count: counts[_reactions[i].id] ?? 0,
                       maxCount: math.max(maxCount, 1),
+                      scale: s,
                     ),
                   ),
-                  if (i < _reactions.length - 1) const SizedBox(height: 2),
+                  if (i < _reactions.length - 1) SizedBox(height: 1.5 * s),
                 ],
               ],
             ),
@@ -1333,11 +1532,13 @@ class _ChartBar extends StatefulWidget {
     required this.chartColor,
     required this.count,
     required this.maxCount,
+    this.scale = 0.78,
   });
   final _Reaction reaction;
   final Color chartColor;
   final int count;
   final int maxCount;
+  final double scale;
 
   @override
   State<_ChartBar> createState() => _ChartBarState();
@@ -1374,32 +1575,38 @@ class _ChartBarState extends State<_ChartBar>
 
   @override
   Widget build(BuildContext context) {
+    final s = widget.scale;
     final accent = widget.chartColor;
     final rawRatio = widget.count == 0
         ? 0.0
         : (widget.count / widget.maxCount).clamp(0.0, 1.0);
+    final barHeightBase = 10.5 * s.clamp(0.65, 1.2);
+    final iconSize = 20.0 * s.clamp(0.75, 1.15);
 
     return Row(
       children: [
         SizedBox(
-          width: 22,
-          child: SvgPicture.string(
-            widget.reaction.svg,
-            width: 16,
-            height: 16,
+          width: 24.0 * s.clamp(0.75, 1.15),
+          child: Center(
+            child: SvgPicture.string(
+              widget.reaction.svg,
+              width: iconSize,
+              height: iconSize,
+            ),
           ),
         ),
-        const SizedBox(width: 6),
+        SizedBox(width: 5.0 * s),
         Expanded(
           child: LayoutBuilder(
             builder: (ctx, c) {
-              final minBar = widget.count > 0 ? 10.0 : 0.0;
+              final barH = math.min(barHeightBase, c.maxHeight);
+              final minBar = widget.count > 0 ? math.min(8.0 * s, barH) : 0.0;
               final targetW = math.max(c.maxWidth * rawRatio, minBar);
               return Container(
-                height: math.min(14.0, c.maxHeight),
+                height: barH,
                 decoration: BoxDecoration(
                   color: AppColors.surface.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(7 * s),
                   border: Border.all(
                     color: AppColors.borderSubtle.withValues(alpha: 0.30),
                   ),
@@ -1411,18 +1618,18 @@ class _ChartBarState extends State<_ChartBar>
                       duration: const Duration(milliseconds: 900),
                       curve: Curves.easeOutCubic,
                       width: targetW,
-                      height: math.min(14.0, c.maxHeight),
+                      height: barH,
                       decoration: BoxDecoration(
                         color: accent,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(7 * s),
                         boxShadow: [
                           if (widget.count > 0)
                             BoxShadow(
                               color: accent.withValues(
                                 alpha: _pulse ? 0.85 : 0.45,
                               ),
-                              blurRadius: _pulse ? 20 : 10,
-                              spreadRadius: _pulse ? 3 : 0,
+                              blurRadius: (_pulse ? 16 : 8) * s,
+                              spreadRadius: (_pulse ? 2 : 0) * s,
                             ),
                         ],
                       ),
@@ -1432,9 +1639,9 @@ class _ChartBarState extends State<_ChartBar>
                         left: 0,
                         top: 0,
                         width: targetW,
-                        height: math.min(14.0, c.maxHeight),
+                        height: barH,
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(7 * s),
                           child: AnimatedBuilder(
                             animation: _shimmer,
                             builder: (_, __) {
@@ -1460,7 +1667,7 @@ class _ChartBarState extends State<_ChartBar>
                     if (_pulse)
                       Positioned(
                         left: math.max(0, targetW - 18),
-                        top: -16,
+                        top: -15,
                         child: IgnorePointer(
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -1503,12 +1710,11 @@ class _ChartBarState extends State<_ChartBar>
             },
           ),
         ),
-        const SizedBox(width: 6),
-        // Fixed-width count slot + FittedBox → never overflows
+        const SizedBox(width: 5),
         SizedBox(
-          width: 34,
+          width: 38,
           child: AnimatedScale(
-            scale: _pulse ? 1.28 : 1.0,
+            scale: _pulse ? 1.22 : 1.0,
             duration: const Duration(milliseconds: 350),
             curve: Curves.easeOutBack,
             child: FittedBox(
@@ -1516,11 +1722,12 @@ class _ChartBarState extends State<_ChartBar>
               alignment: Alignment.centerRight,
               child: Text(
                 _formatCount(widget.count),
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color:
-                      widget.count > 0 ? accent : AppColors.textSecondary,
+                  color: widget.count > 0 ? accent : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -1535,15 +1742,22 @@ class _ChartBarState extends State<_ChartBar>
 // Pie chart
 // ──────────────────────────────────────────────────────────────
 class _PieChartBox extends StatelessWidget {
-  const _PieChartBox({required this.counts});
+  const _PieChartBox({
+    required this.counts,
+    this.scale = 0.78,
+    this.detailScale = 1.15,
+  });
   final Map<String, int> counts;
+  final double scale;
+  final double detailScale;
 
   @override
   Widget build(BuildContext context) {
+    final s = scale.clamp(0.5, 1.2);
     return _TransBox(
       alpha: 0.06,
       borderAlpha: 0.28,
-      padding: const EdgeInsets.all(6),
+      padding: EdgeInsets.all(5 * s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1552,20 +1766,26 @@ class _PieChartBox extends StatelessWidget {
             label: 'DISTRIBUTION',
             badgeText: 'LIVE',
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 3 * s),
           Expanded(
             child: Row(
               children: [
                 Expanded(
-                  child: Center(
+                  flex: 45,
+                  child: Align(
+                    alignment: Alignment.centerRight,
                     child: AspectRatio(
                       aspectRatio: 1,
-                      child: _AnimatedPieChart(counts: counts),
+                      child: _AnimatedPieChart(
+                        counts: counts,
+                        scale: s,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 2),
                 Expanded(
+                  flex: 55,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1575,6 +1795,7 @@ class _PieChartBox extends StatelessWidget {
                           reaction: _reactions[i],
                           color: _chartColors[i],
                           count: counts[_reactions[i].id] ?? 0,
+                          detailScale: detailScale,
                         ),
                         const SizedBox(height: 2),
                       ],
@@ -1595,18 +1816,21 @@ class _PieLegendRow extends StatelessWidget {
     required this.reaction,
     required this.color,
     required this.count,
+    this.detailScale = 1.15,
   });
   final _Reaction reaction;
   final Color color;
   final int count;
+  final double detailScale;
 
   @override
   Widget build(BuildContext context) {
+    final tScale = detailScale.clamp(0.8, 1.6);
     return Row(
       children: [
         Container(
-          width: 7,
-          height: 7,
+          width: 7.5,
+          height: 7.5,
           decoration: BoxDecoration(
             color: color,
             shape: BoxShape.circle,
@@ -1617,24 +1841,28 @@ class _PieLegendRow extends StatelessWidget {
           child: Text(
             reaction.label,
             maxLines: 1,
+            softWrap: false,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 8,
+            style: TextStyle(
+              fontSize: 8.5 * tScale,
               fontWeight: FontWeight.w800,
               color: AppColors.textSecondary,
-              letterSpacing: 0.4,
+              letterSpacing: 0.3,
             ),
           ),
         ),
-        SizedBox(
-          width: 32,
+        const SizedBox(width: 2),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 18, maxWidth: 26),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
             child: Text(
               _formatCount(count),
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: 9.5 * tScale,
                 fontWeight: FontWeight.w900,
                 color: count > 0 ? color : AppColors.textSecondary,
               ),
@@ -1647,8 +1875,12 @@ class _PieLegendRow extends StatelessWidget {
 }
 
 class _AnimatedPieChart extends StatefulWidget {
-  const _AnimatedPieChart({required this.counts});
+  const _AnimatedPieChart({
+    required this.counts,
+    this.scale = 0.78,
+  });
   final Map<String, int> counts;
+  final double scale;
 
   @override
   State<_AnimatedPieChart> createState() => _AnimatedPieChartState();
@@ -1683,54 +1915,74 @@ class _AnimatedPieChartState extends State<_AnimatedPieChart>
 
     return LayoutBuilder(
       builder: (ctx, c) {
-        final size = math.min(c.maxWidth, c.maxHeight);
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              AnimatedBuilder(
-                animation: _ctrl,
-                builder: (_, __) => CustomPaint(
-                  size: Size(size, size),
-                  painter: _PieChartPainter(
-                    values: values,
-                    colors: _chartColors,
-                    progress: _ctrl.value,
+        final size =
+            math.min(c.maxWidth, c.maxHeight) * widget.scale.clamp(0.90, 1.0);
+        final innerHoleDiameter = size * 0.54;
+
+        return Center(
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AnimatedBuilder(
+                  animation: _ctrl,
+                  builder: (_, __) => CustomPaint(
+                    size: Size(size, size),
+                    painter: _PieChartPainter(
+                      values: values,
+                      colors: _chartColors,
+                      progress: _ctrl.value,
+                    ),
                   ),
                 ),
-              ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedBuilder(
-                    animation: _ctrl,
-                    builder: (_, __) => FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        _formatCount((total * _ctrl.value).round()),
-                        style: TextStyle(
-                          fontSize: size * 0.20,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.textPrimary,
-                          height: 1.0,
+                SizedBox(
+                  width: innerHoleDiameter,
+                  height: innerHoleDiameter * 0.72,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: AnimatedBuilder(
+                          animation: _ctrl,
+                          builder: (_, __) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _formatCount((total * _ctrl.value).round()),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: size * 0.17,
+                                fontWeight: FontWeight.w900,
+                                color: AppColors.textPrimary,
+                                height: 1.0,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 1),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'VOTES',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontSize: (size * 0.068).clamp(6.5, 11.0),
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textSecondary,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    'VOTES',
-                    style: TextStyle(
-                      fontSize: size * 0.07,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textSecondary,
-                      letterSpacing: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -1754,6 +2006,8 @@ class _PieChartPainter extends CustomPainter {
     final radius = size.shortestSide / 2;
     final rect = Rect.fromCircle(center: center, radius: radius);
     final total = values.fold(0.0, (a, b) => a + b);
+    final curvedProgress =
+        Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
 
     if (total == 0) {
       canvas.drawCircle(
@@ -1770,19 +2024,19 @@ class _PieChartPainter extends CustomPainter {
     double startAngle = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
       if (values[i] == 0) continue;
-      final sweep = (values[i] / total) * 2 * math.pi * progress;
+      final sweep = (values[i] / total) * 2 * math.pi * curvedProgress;
       canvas.drawArc(rect, startAngle, sweep, true, Paint()..color = colors[i]);
       startAngle += sweep;
     }
 
     canvas.drawCircle(
       center,
-      radius * 0.56,
+      radius * 0.58,
       Paint()..color = AppColors.surface,
     );
     canvas.drawCircle(
       center,
-      radius * 0.56,
+      radius * 0.58,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
@@ -1800,7 +2054,6 @@ class _PieChartPainter extends CustomPainter {
     return false;
   }
 }
-
 // ──────────────────────────────────────────────────────────────
 // Section header
 // ──────────────────────────────────────────────────────────────
