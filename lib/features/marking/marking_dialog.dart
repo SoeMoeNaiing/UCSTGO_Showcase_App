@@ -123,11 +123,6 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
           _error = 'Add a remark for each criterion scoring 9 or above.');
       return;
     }
-    if (_anyHigh && _overallRemarkCtrl.text.trim().isEmpty) {
-      setState(() =>
-          _error = 'Add an overall remark explaining the high scores.');
-      return;
-    }
     if (!await _confirmFinal()) return;
     if (!mounted) return;
     setState(() {
@@ -284,7 +279,7 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                       if (_error != null) setState(() => _error = null);
                     },
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 22),
                 ],
                 // Overall remark — only when any criterion is high
                 if (_anyHigh) ...[
@@ -307,6 +302,16 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                           letterSpacing: 1.2,
                         ),
                       ),
+                      SizedBox(width: 6),
+                      Text(
+                        '(optional)',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textSecondary,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -321,7 +326,7 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                       if (_error != null) setState(() => _error = null);
                     },
                     decoration: _remarkDecoration(
-                      hint: 'Why is this project strong? (required)',
+                      hint: 'Any extra notes? (optional)',
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -463,28 +468,30 @@ class _CriterionBlock extends StatelessWidget {
               child: Text(
                 criterion.label,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.textPrimary,
-                  height: 1.3,
+                  height: 1.35,
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 11,
+                vertical: 5,
+              ),
               decoration: BoxDecoration(
                 color: (_isHigh
                         ? AppColors.emeraldPop
                         : AppColors.royalCobalt)
-                    .withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
+                    .withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 '$value / ${criterion.max}',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                   color: _isHigh
                       ? AppColors.emeraldPop
@@ -494,7 +501,7 @@ class _CriterionBlock extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 4),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: _isHigh
@@ -507,7 +514,20 @@ class _CriterionBlock extends StatelessWidget {
                     ? AppColors.emeraldPop
                     : AppColors.royalCobalt)
                 .withValues(alpha: 0.15),
-            trackHeight: 4,
+            trackHeight: 6,
+            thumbShape: const RoundSliderThumbShape(
+              enabledThumbRadius: 10,
+              elevation: 2,
+            ),
+            overlayShape: const RoundSliderOverlayShape(
+              overlayRadius: 22,
+            ),
+            tickMarkShape: const RoundSliderTickMarkShape(
+              tickMarkRadius: 1.5,
+            ),
+            activeTickMarkColor: Colors.white.withValues(alpha: 0.6),
+            inactiveTickMarkColor:
+                AppColors.textSecondary.withValues(alpha: 0.3),
           ),
           child: Slider(
             value: value.toDouble(),
@@ -515,27 +535,47 @@ class _CriterionBlock extends StatelessWidget {
             max: criterion.max.toDouble(),
             divisions: criterion.max,
             label: '$value',
-            onChanged: enabled
-                ? (nv) => onChanged(nv.round())
-                : null,
+            onChanged: enabled ? (nv) => onChanged(nv.round()) : null,
           ),
         ),
-        // Inline remark — only when this criterion is 9 or 10
         if (_isHigh) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           TextField(
             controller: remarkCtrl,
             enabled: enabled,
-            maxLines: 2,
-            maxLength: 150,
+            maxLines: 3,
+            minLines: 2,
+            maxLength: 200,
             textCapitalization: TextCapitalization.sentences,
-            style: const TextStyle(fontSize: 12, height: 1.4),
+            style: const TextStyle(fontSize: 13, height: 1.45),
             onChanged: (_) => onRemarkChanged(),
-            decoration: _remarkDecoration(
-              hint: 'Why $value/${criterion.max}? (required)',
+            decoration: InputDecoration(
+              hintText: 'Why $value/${criterion.max}? (required)',
+              hintStyle: TextStyle(
+                fontSize: 12,
+                color: AppColors.textSecondary.withValues(alpha: 0.8),
+              ),
+              filled: true,
+              fillColor: AppColors.surfaceElevated,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: AppColors.borderSubtle),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(
+                  color: AppColors.royalCobalt,
+                  width: 1.5,
+                ),
+              ),
+              counterText: '',
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
         ],
       ],
     );

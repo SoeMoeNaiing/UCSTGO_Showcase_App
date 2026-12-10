@@ -211,23 +211,42 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       );
     }
 
-    final ranked = projects
-        .where((p) => (summary[p.id]?.count ?? 0) > 0)
-        .toList()
+    // Group projects by category (track)
+    final Map<String, List<ShowcaseProject>> byTrack = {};
+    for (final p in projects) {
+      (byTrack[p.track] ??= []).add(p);
+    }
+
+    final Map<String, List<ShowcaseProject>> rankedByTrack = {};
+    final Map<String, List<ShowcaseProject>> unrankedByTrack = {};
+    for (final entry in byTrack.entries) {
+      final track = entry.key;
+      final trackProjects = entry.value;
+      final rated = trackProjects
+          .where((p) => (summary[p.id]?.count ?? 0) > 0)
+          .toList()
+        ..sort((a, b) {
+          final cmp = scoreOf(b).compareTo(scoreOf(a));
+          if (cmp != 0) return cmp;
+          return (summary[b.id]?.count ?? 0)
+              .compareTo(summary[a.id]?.count ?? 0);
+        });
+      final unrated = trackProjects
+          .where((p) => (summary[p.id]?.count ?? 0) == 0)
+          .toList()
+        ..sort((a, b) => a.title.compareTo(b.title));
+      rankedByTrack[track] = rated;
+      unrankedByTrack[track] = unrated;
+    }
+
+    final sortedTracks = byTrack.keys.toList()
       ..sort((a, b) {
-        final cmp = scoreOf(b).compareTo(scoreOf(a));
-        if (cmp != 0) return cmp;
-        // Tiebreak by raw vote count (more votes wins).
-        return (summary[b.id]?.count ?? 0)
-            .compareTo(summary[a.id]?.count ?? 0);
+        final aCount = rankedByTrack[a]?.length ?? 0;
+        final bCount = rankedByTrack[b]?.length ?? 0;
+        if (aCount != bCount) return bCount.compareTo(aCount);
+        return a.compareTo(b);
       });
 
-    final topThree = ranked.take(3).toList();
-    final unrated = projects
-        .where((p) => (summary[p.id]?.count ?? 0) == 0)
-        .toList()
-      ..sort((a, b) => a.title.compareTo(b.title));
-    final allOrdered = <ShowcaseProject>[...ranked, ...unrated];
 
     return Scaffold(
       backgroundColor: AppColors.canvas,
@@ -275,10 +294,11 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
                     },
                   ),
                   const SizedBox(height: 28),
-                  _TopProjects(
-                    projects: topThree,
+                  _TopProjectsByCategory(
+                    tracks: sortedTracks,
+                    rankedByTrack: rankedByTrack,
+                    unrankedByTrack: unrankedByTrack,
                     summary: summary,
-                    allProjects: allOrdered,
                   ),
                   const SizedBox(height: 28),
                   _DownloadButtons(
@@ -655,23 +675,63 @@ class _RateButton extends StatelessWidget {
 // ──────────────────────────────────────────────────────────────
 // TOP PROJECTS (top 3 inline) + VIEW ALL opens a modal
 // ──────────────────────────────────────────────────────────────
-class _TopProjects extends StatelessWidget {
-  const _TopProjects({
-    required this.projects,
+class _TopProjectsByCategory extends StatelessWidget {
+  const _TopProjectsByCategory({
+    required this.tracks,
+    required this.rankedByTrack,
+    required this.unrankedByTrack,
     required this.summary,
-    required this.allProjects,
   });
-  final List<ShowcaseProject> projects;
+
+  final List<String> tracks;
+  final Map<String, List<ShowcaseProject>> rankedByTrack;
+  final Map<String, List<ShowcaseProject>> unrankedByTrack;
   final Map<String, ({double avg, int count})> summary;
-  final List<ShowcaseProject> allProjects;
+
+  @override
+  Widget build(BuildContext context) {
+    if (tracks.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < tracks.length; i++) ...[
+          _CategoryRankingCard(
+            track: tracks[i],
+            ranked: rankedByTrack[tracks[i]] ?? const [],
+            unranked: unrankedByTrack[tracks[i]] ?? const [],
+            summary: summary,
+          ),
+          if (i < tracks.length - 1) const SizedBox(height: 12),
+        ],
+      ],
+    );
+  }
+}
+
+class _CategoryRankingCard extends StatelessWidget {
+  const _CategoryRankingCard({
+    required this.track,
+    required this.ranked,
+    required this.unranked,
+    required this.summary,
+  });
+
+  final String track;
+  final List<ShowcaseProject> ranked;
+  final List<ShowcaseProject> unranked;
+  final Map<String, ({double avg, int count})> summary;
 
   void _openAll(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _AllProjectsSheet(
-        projects: allProjects,
+      builder: (_) => _CategoryRankingSheet(
+        track: track,
+        ranked: ranked,
+        unranked: unranked,
         summary: summary,
       ),
     );
@@ -679,8 +739,12 @@ class _TopProjects extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topThree = ranked.take(3).toList();
+    final totalInTrack = ranked.length + unranked.length;
+    final hasRanked = ranked.isNotEmpty;
+
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
@@ -689,77 +753,105 @@ class _TopProjects extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // ── Header: icon + name + count + VIEW ALL (right) ──
           Row(
             children: [
               const Icon(
                 Icons.leaderboard_rounded,
-                size: 18,
+                size: 16,
                 color: AppColors.royalCobalt,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'TOP PROJECTS',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textSecondary,
-                  letterSpacing: 1.4,
+              Expanded(
+                child: Text(
+                  track,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textSecondary,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
-              const Spacer(),
-              if (allProjects.length > 3)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceElevated,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${ranked.length}/$totalInTrack',
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              if (totalInTrack > 0) ...[
+                const SizedBox(width: 8),
                 InkWell(
                   onTap: () => _openAll(context),
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: 6,
+                      vertical: 2,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'VIEW ALL (${allProjects.length})',
-                          style: const TextStyle(
-                            fontSize: 10,
+                          'VIEW ALL',
+                          style: TextStyle(
+                            fontSize: 9,
                             fontWeight: FontWeight.w800,
                             color: AppColors.royalCobalt,
-                            letterSpacing: 0.8,
+                            letterSpacing: 0.6,
                           ),
                         ),
-                        const SizedBox(width: 2),
+                        const SizedBox(width: 1),
                         const Icon(
                           Icons.keyboard_arrow_right_rounded,
                           color: AppColors.royalCobalt,
-                          size: 16,
+                          size: 14,
                         ),
                       ],
                     ),
                   ),
                 ),
+              ],
             ],
           ),
-          const SizedBox(height: 14),
-          if (projects.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
+          const SizedBox(height: 12),
+          // ── Body ──
+          if (!hasRanked)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(
-                'No ratings yet. Start rating to see the leaderboard.',
-                style: TextStyle(
+                totalInTrack > 0
+                    ? 'No marks yet in this category. Tap VIEW ALL to see projects.'
+                    : 'No projects yet in this category.',
+                style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.textSecondary,
+                  fontStyle: FontStyle.italic,
                 ),
               ),
             )
           else
-            for (var i = 0; i < projects.length; i++) ...[
+            for (var i = 0; i < topThree.length; i++) ...[
               _RankRow(
                 rank: i + 1,
-                project: projects[i],
-                stat: summary[projects[i].id]!,
+                project: topThree[i],
+                stat: summary[topThree[i].id]!,
               ),
-              if (i < projects.length - 1) const SizedBox(height: 8),
+              if (i < topThree.length - 1) const SizedBox(height: 8),
             ],
         ],
       ),
@@ -841,28 +933,7 @@ class _RankRow extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
           ),
-          if (stat.count < 5) ...[
-            const SizedBox(width: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 5,
-                vertical: 1,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.textSecondary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: const Text(
-                'PROVISIONAL',
-                style: TextStyle(
-                  fontSize: 8,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textSecondary,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-          ],
+
         ],
       ),
     );
@@ -872,16 +943,22 @@ class _RankRow extends StatelessWidget {
 // ──────────────────────────────────────────────────────────────
 // Modal — full scrollable list of all projects
 // ──────────────────────────────────────────────────────────────
-class _AllProjectsSheet extends StatelessWidget {
-  const _AllProjectsSheet({
-    required this.projects,
+class _CategoryRankingSheet extends StatelessWidget {
+  const _CategoryRankingSheet({
+    required this.track,
+    required this.ranked,
+    required this.unranked,
     required this.summary,
   });
-  final List<ShowcaseProject> projects;
+
+  final String track;
+  final List<ShowcaseProject> ranked;
+  final List<ShowcaseProject> unranked;
   final Map<String, ({double avg, int count})> summary;
 
   @override
   Widget build(BuildContext context) {
+    final all = [...ranked, ...unranked];
     final maxH = MediaQuery.of(context).size.height * 0.88;
     return Container(
       constraints: BoxConstraints(maxHeight: maxH),
@@ -913,23 +990,25 @@ class _AllProjectsSheet extends StatelessWidget {
                   color: AppColors.royalCobalt,
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'ALL PROJECTS',
-                        style: TextStyle(
+                        track,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
-                          letterSpacing: 1.2,
+                          letterSpacing: 0.4,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Ranked by average score',
-                        style: TextStyle(
+                        'Ranked by average · ${ranked.length} rated',
+                        style: const TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,
                         ),
@@ -951,11 +1030,15 @@ class _AllProjectsSheet extends StatelessWidget {
           Flexible(
             child: ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-              itemCount: projects.length,
+              itemCount: all.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, i) {
-                final p = projects[i];
-                return _ModalRow(rank: i + 1, project: p, stat: summary[p.id]);
+                final p = all[i];
+                return _ModalRow(
+                  rank: i + 1,
+                  project: p,
+                  stat: summary[p.id],
+                );
               },
             ),
           ),

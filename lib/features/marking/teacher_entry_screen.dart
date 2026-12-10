@@ -5,8 +5,6 @@ import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
-const String _kUcstLogoUrl =
-    'https://upload.wikimedia.org/wikipedia/en/5/5d/Logo_ucst.png';
 
 class TeacherEntryScreen extends ConsumerStatefulWidget {
   const TeacherEntryScreen({super.key});
@@ -19,6 +17,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
   final _passwordCtrl = TextEditingController();
   final _passwordFocus = FocusNode();
   bool _busy = false;
+  bool _showPassword = false;
   String? _error;
 
   @override
@@ -105,8 +104,8 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(10),
-                              child: Image.network(
-                                _kUcstLogoUrl,
+                              child: Image.asset(
+                                'assets/images/ucst_logo.png',
                                 width: 64,
                                 height: 64,
                                 fit: BoxFit.contain,
@@ -181,7 +180,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                           controller: _passwordCtrl,
                           focusNode: _passwordFocus,
                           enabled: !_busy,
-                          obscureText: true,
+                          obscureText: !_showPassword,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
                           onSubmitted: (_) => _submit(),
@@ -204,6 +203,20 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                               borderRadius: BorderRadius.circular(12),
                               borderSide: const BorderSide(
                                   color: AppColors.royalCobalt, width: 1.5),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _showPassword
+                                    ? Icons.visibility_rounded
+                                    : Icons.visibility_off_rounded,
+                                size: 18,
+                                color: AppColors.textSecondary,
+                              ),
+                              onPressed: () => setState(
+                                  () => _showPassword = !_showPassword),
+                              tooltip: _showPassword
+                                  ? 'Hide password'
+                                  : 'Show password',
                             ),
                           ),
                         ),
