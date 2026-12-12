@@ -9,9 +9,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/services/csv_export_service.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
-const String _kUcstLogoUrl =
-    'https://upload.wikimedia.org/wikipedia/en/5/5d/Logo_ucst.png';
-
 final _homeStatsProvider = FutureProvider<({
   Map<String, ({double avg, int count})> summary,
   Set<String> marked,
@@ -71,7 +68,8 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
               ref.invalidate(allMarksSummaryProvider);
             }
           } catch (_) {}
-        });
+        
+      ref.invalidate(allMarksCompletionProvider);});
       }
 
     });
@@ -311,6 +309,8 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
                   ref.invalidate(remoteMarksSummaryProvider);
                   ref.invalidate(allMarksSummaryProvider);
                   ref.invalidate(teacherMarkingStateProvider);
+                  ref.invalidate(allMarksCompletionProvider);
+                  ref.invalidate(allMarksCompletionProvider);
                   await ref.read(remoteMarksSummaryProvider.future);
                 } catch (_) {}
               },
@@ -371,6 +371,10 @@ class _BrandBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final name = ref.watch(teacherNameProvider) ?? '';
+    final type = ref.watch(teacherTypeProvider) ?? '';
+    final displaySubtitle = name.isEmpty
+        ? ''
+        : (type.isEmpty ? 'Signed in as $name' : 'Signed in as $name · $type');
     return Row(
       children: [
         Container(
@@ -382,8 +386,8 @@ class _BrandBar extends ConsumerWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(6),
-            child: Image.network(
-              _kUcstLogoUrl,
+            child: Image.asset(
+              'assets/images/ucst_logo.png',
               width: 38,
               height: 38,
               fit: BoxFit.contain,
@@ -415,7 +419,7 @@ class _BrandBar extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                name.isEmpty ? '' : 'Signed in as $name',
+                displaySubtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -487,6 +491,7 @@ Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
   );
   if (confirmed == true) {
     await ref.read(teacherNameProvider.notifier).clear();
+    await ref.read(teacherTypeProvider.notifier).clear();
     // Clear sets provider to null → TeacherApp rebuilds → entry screen.
   }
 }
@@ -1240,19 +1245,59 @@ class _DownloadButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final markingAsync = ref.watch(teacherMarkingStateProvider);
-    final myMarkCount =
-        markingAsync.value?.myMarks.length ?? 0;
+    final myMarkCount = markingAsync.value?.myMarks.length ?? 0;
     final canDownloadMine = myMarkCount > 0;
 
     final completionAsync = ref.watch(allMarksCompletionProvider);
     final completion = completionAsync.value;
-    final showAll = completion?.ok == true && completion?.allComplete == true;
-    final teacherCount = completion?.teachers.length ?? 0;
-    final totalProjects = completion?.totalProjects ?? 0;
+
+    // ── Compute "Download all" state ──
+    final isChecking = completionAsync.isLoading && completion == null;
+    final serverOk = completion?.ok == true;
+    final allComplete = completion?.allComplete == true;
+    final teachers = completion?.teachers ?? const [];
+    final totalTeachers = teachers.length;
+    final completeCount = teachers.where((t) => t.complete).length;
+    final remaining = totalTeachers - completeCount;
+
+    String allSubtitle;
+    IconData allIcon;
+    Color? allAccent;
+    bool allEnabled;
+
+    if (isChecking) {
+      allSubtitle = 'Checking teacher progress…';
+      allIcon = Icons.hourglass_empty_rounded;
+      allAccent = null;
+      allEnabled = false;
+    } else if (!serverOk) {
+      allSubtitle = 'Unable to verify · pull down to refresh';
+      allIcon = Icons.refresh_rounded;
+      allAccent = null;
+      allEnabled = false;
+    } else if (totalTeachers == 0) {
+      allSubtitle = 'No teachers have submitted marks yet';
+      allIcon = Icons.lock_outline_rounded;
+      allAccent = null;
+      allEnabled = false;
+    } else if (allComplete) {
+      allSubtitle =
+          'All $totalTeachers ${totalTeachers == 1 ? "teacher" : "teachers"} ready · ${completion?.totalProjects ?? 0} projects';
+      allIcon = Icons.groups_rounded;
+      allAccent = AppColors.emeraldPop;
+      allEnabled = true;
+    } else {
+      allSubtitle =
+          '$completeCount/$totalTeachers complete · waiting for $remaining more';
+      allIcon = Icons.lock_outline_rounded;
+      allAccent = null;
+      allEnabled = false;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // ── Download my marks ──
         _DownloadCard(
           icon: Icons.person_rounded,
           title: 'Download my marks',
@@ -1262,18 +1307,17 @@ class _DownloadButtons extends ConsumerWidget {
           enabled: canDownloadMine,
           onTap: onDownloadMine,
         ),
-        if (showAll) ...[
-          const SizedBox(height: 10),
-          _DownloadCard(
-            icon: Icons.groups_rounded,
-            title: 'Download all teachers\' marks',
-            subtitle:
-                'All $teacherCount teachers complete · $totalProjects projects',
-            enabled: true,
-            onTap: onDownloadAll,
-            accent: AppColors.emeraldPop,
-          ),
-        ],
+        const SizedBox(height: 10),
+        // ── Download all teachers' marks (always visible) ──
+        _DownloadCard(
+          icon: allIcon,
+          title: 'Download all teachers\' marks',
+          subtitle: allSubtitle,
+          enabled: allEnabled,
+          onTap: onDownloadAll,
+          accent: allAccent,
+          locked: !allEnabled,
+        ),
       ],
     );
   }
@@ -1287,6 +1331,7 @@ class _DownloadCard extends StatelessWidget {
     required this.enabled,
     required this.onTap,
     this.accent,
+    this.locked = false,
   });
 
   final IconData icon;
@@ -1295,6 +1340,7 @@ class _DownloadCard extends StatelessWidget {
   final bool enabled;
   final Future<void> Function() onTap;
   final Color? accent;
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -1349,16 +1395,21 @@ class _DownloadCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
               Icon(
-                Icons.download_rounded,
+                locked
+                    ? Icons.lock_rounded
+                    : (enabled
+                        ? Icons.download_rounded
+                        : Icons.lock_rounded),
                 size: 18,
                 color: enabled ? color : AppColors.textSecondary,
               ),
@@ -1370,9 +1421,6 @@ class _DownloadCard extends StatelessWidget {
   }
 }
 
-// ──────────────────────────────────────────────────────────────
-// Sync now button
-// ──────────────────────────────────────────────────────────────
 class _SyncButton extends ConsumerWidget {
   const _SyncButton({required this.onSync});
   final Future<void> Function() onSync;

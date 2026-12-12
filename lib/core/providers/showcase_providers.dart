@@ -351,11 +351,12 @@ class TeacherNameNotifier extends StateNotifier<String?> {
   Future<void> setIdentity({
     required String name,
     required String teacherId,
+    String type = '',
   }) async {
     final n = name.trim();
     final t = teacherId.trim();
     if (n.isEmpty || t.isEmpty) return;
-    await _service.setIdentity(name: n, teacherId: t);
+    await _service.setIdentity(name: n, teacherId: t, type: type);
     state = n;
   }
 
@@ -379,13 +380,29 @@ class TeacherNameNotifier extends StateNotifier<String?> {
 
 final teacherMarkingStateProvider = FutureProvider<({
   Set<String> markedIds,
-  Map<String, ({int total, int c1, int c2, int c3, int c4, int c5, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})> myMarks,
+  Map<String, ({
+    double total,
+    double c1, double c2, double c3, double c4, double c5,
+    String teacherType,
+    String category,
+    String remarkC1, String remarkC2, String remarkC3,
+    String remarkC4, String remarkC5,
+    String overallRemark,
+  })> myMarks,
 })>((ref) async {
   final name = ref.watch(teacherNameProvider);
   if (name == null) {
     return (
       markedIds: <String>{},
-      myMarks: <String, ({int total, int c1, int c2, int c3, int c4, int c5, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})>{},
+      myMarks: <String, ({
+        double total,
+        double c1, double c2, double c3, double c4, double c5,
+        String teacherType,
+        String category,
+        String remarkC1, String remarkC2, String remarkC3,
+        String remarkC4, String remarkC5,
+        String overallRemark,
+      })>{},
     );
   }
   final db = ref.watch(appDatabaseProvider);
@@ -521,15 +538,16 @@ final teacherMarksPullerProvider =
     companions.add(ProjectMarksCompanion.insert(
       eventId: eventId,
       teacherName: teacherName,
+      teacherType: Value((m['teacherType'] ?? '').toString()),
       projectId: projectId,
       projectTitle: (m['projectTitle'] ?? '').toString().trim(),
       category: Value((m['category'] ?? '').toString().trim()),
-      c1: Value((m['c1'] as num?)?.toInt() ?? 0),
-      c2: Value((m['c2'] as num?)?.toInt() ?? 0),
-      c3: Value((m['c3'] as num?)?.toInt() ?? 0),
-      c4: Value((m['c4'] as num?)?.toInt() ?? 0),
-      c5: Value((m['c5'] as num?)?.toInt() ?? 0),
-      total: Value((m['total'] as num?)?.toInt() ?? 0),
+      c1: Value((m['c1'] as num?)?.toDouble() ?? 0.0),
+      c2: Value((m['c2'] as num?)?.toDouble() ?? 0.0),
+      c3: Value((m['c3'] as num?)?.toDouble() ?? 0.0),
+      c4: Value((m['c4'] as num?)?.toDouble() ?? 0.0),
+      c5: Value((m['c5'] as num?)?.toDouble() ?? 0.0),
+      total: Value((m['total'] as num?)?.toDouble() ?? 0.0),
       remarkC1: Value((m['remarkC1'] ?? '').toString()),
       remarkC2: Value((m['remarkC2'] ?? '').toString()),
       remarkC3: Value((m['remarkC3'] ?? '').toString()),
@@ -543,3 +561,25 @@ final teacherMarksPullerProvider =
   if (companions.isEmpty) return 0;
   return db.upsertSyncedMarks(companions);
 });
+
+// ───────────────────────────────────────────────────────────
+// Teacher type — "teacher", "industry teacher", etc.
+// Empty string when the sheet doesn't provide a type.
+// ───────────────────────────────────────────────────────────
+
+final teacherTypeProvider =
+    StateNotifierProvider<TeacherTypeNotifier, String?>((ref) {
+  return TeacherTypeNotifier(ref.watch(teacherIdentityServiceProvider));
+});
+
+class TeacherTypeNotifier extends StateNotifier<String?> {
+  TeacherTypeNotifier(this._service) : super(_service.currentTeacherType);
+  final TeacherIdentityService _service;
+
+  void set(String? type) => state = type;
+
+  Future<void> clear() async {
+    await _service.clear();
+    state = null;
+  }
+}

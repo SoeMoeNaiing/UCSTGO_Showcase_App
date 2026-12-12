@@ -1724,6 +1724,18 @@ class $ProjectMarksTable extends ProjectMarks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _teacherTypeMeta = const VerificationMeta(
+    'teacherType',
+  );
+  @override
+  late final GeneratedColumn<String> teacherType = GeneratedColumn<String>(
+    'teacher_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _projectIdMeta = const VerificationMeta(
     'projectId',
   );
@@ -1760,63 +1772,63 @@ class $ProjectMarksTable extends ProjectMarks
   );
   static const VerificationMeta _c1Meta = const VerificationMeta('c1');
   @override
-  late final GeneratedColumn<int> c1 = GeneratedColumn<int>(
+  late final GeneratedColumn<double> c1 = GeneratedColumn<double>(
     'c1',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _c2Meta = const VerificationMeta('c2');
   @override
-  late final GeneratedColumn<int> c2 = GeneratedColumn<int>(
+  late final GeneratedColumn<double> c2 = GeneratedColumn<double>(
     'c2',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _c3Meta = const VerificationMeta('c3');
   @override
-  late final GeneratedColumn<int> c3 = GeneratedColumn<int>(
+  late final GeneratedColumn<double> c3 = GeneratedColumn<double>(
     'c3',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _c4Meta = const VerificationMeta('c4');
   @override
-  late final GeneratedColumn<int> c4 = GeneratedColumn<int>(
+  late final GeneratedColumn<double> c4 = GeneratedColumn<double>(
     'c4',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _c5Meta = const VerificationMeta('c5');
   @override
-  late final GeneratedColumn<int> c5 = GeneratedColumn<int>(
+  late final GeneratedColumn<double> c5 = GeneratedColumn<double>(
     'c5',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _totalMeta = const VerificationMeta('total');
   @override
-  late final GeneratedColumn<int> total = GeneratedColumn<int>(
+  late final GeneratedColumn<double> total = GeneratedColumn<double>(
     'total',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.double,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
+    defaultValue: const Constant(0.0),
   );
   static const VerificationMeta _remarkC1Meta = const VerificationMeta(
     'remarkC1',
@@ -1919,6 +1931,7 @@ class $ProjectMarksTable extends ProjectMarks
     id,
     eventId,
     teacherName,
+    teacherType,
     projectId,
     projectTitle,
     category,
@@ -1970,6 +1983,15 @@ class $ProjectMarksTable extends ProjectMarks
       );
     } else if (isInserting) {
       context.missing(_teacherNameMeta);
+    }
+    if (data.containsKey('teacher_type')) {
+      context.handle(
+        _teacherTypeMeta,
+        teacherType.isAcceptableOrUnknown(
+          data['teacher_type']!,
+          _teacherTypeMeta,
+        ),
+      );
     }
     if (data.containsKey('project_id')) {
       context.handle(
@@ -2091,6 +2113,10 @@ class $ProjectMarksTable extends ProjectMarks
         DriftSqlType.string,
         data['${effectivePrefix}teacher_name'],
       )!,
+      teacherType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}teacher_type'],
+      )!,
       projectId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}project_id'],
@@ -2104,27 +2130,27 @@ class $ProjectMarksTable extends ProjectMarks
         data['${effectivePrefix}category'],
       )!,
       c1: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}c1'],
       )!,
       c2: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}c2'],
       )!,
       c3: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}c3'],
       )!,
       c4: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}c4'],
       )!,
       c5: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}c5'],
       )!,
       total: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
+        DriftSqlType.double,
         data['${effectivePrefix}total'],
       )!,
       remarkC1: attachedDatabase.typeMapping.read(
@@ -2172,15 +2198,16 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
   final int id;
   final String eventId;
   final String teacherName;
+  final String teacherType;
   final String projectId;
   final String projectTitle;
   final String category;
-  final int c1;
-  final int c2;
-  final int c3;
-  final int c4;
-  final int c5;
-  final int total;
+  final double c1;
+  final double c2;
+  final double c3;
+  final double c4;
+  final double c5;
+  final double total;
   final String remarkC1;
   final String remarkC2;
   final String remarkC3;
@@ -2193,6 +2220,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     required this.id,
     required this.eventId,
     required this.teacherName,
+    required this.teacherType,
     required this.projectId,
     required this.projectTitle,
     required this.category,
@@ -2217,15 +2245,16 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     map['id'] = Variable<int>(id);
     map['event_id'] = Variable<String>(eventId);
     map['teacher_name'] = Variable<String>(teacherName);
+    map['teacher_type'] = Variable<String>(teacherType);
     map['project_id'] = Variable<String>(projectId);
     map['project_title'] = Variable<String>(projectTitle);
     map['category'] = Variable<String>(category);
-    map['c1'] = Variable<int>(c1);
-    map['c2'] = Variable<int>(c2);
-    map['c3'] = Variable<int>(c3);
-    map['c4'] = Variable<int>(c4);
-    map['c5'] = Variable<int>(c5);
-    map['total'] = Variable<int>(total);
+    map['c1'] = Variable<double>(c1);
+    map['c2'] = Variable<double>(c2);
+    map['c3'] = Variable<double>(c3);
+    map['c4'] = Variable<double>(c4);
+    map['c5'] = Variable<double>(c5);
+    map['total'] = Variable<double>(total);
     map['remark_c1'] = Variable<String>(remarkC1);
     map['remark_c2'] = Variable<String>(remarkC2);
     map['remark_c3'] = Variable<String>(remarkC3);
@@ -2242,6 +2271,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       id: Value(id),
       eventId: Value(eventId),
       teacherName: Value(teacherName),
+      teacherType: Value(teacherType),
       projectId: Value(projectId),
       projectTitle: Value(projectTitle),
       category: Value(category),
@@ -2271,15 +2301,16 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       id: serializer.fromJson<int>(json['id']),
       eventId: serializer.fromJson<String>(json['eventId']),
       teacherName: serializer.fromJson<String>(json['teacherName']),
+      teacherType: serializer.fromJson<String>(json['teacherType']),
       projectId: serializer.fromJson<String>(json['projectId']),
       projectTitle: serializer.fromJson<String>(json['projectTitle']),
       category: serializer.fromJson<String>(json['category']),
-      c1: serializer.fromJson<int>(json['c1']),
-      c2: serializer.fromJson<int>(json['c2']),
-      c3: serializer.fromJson<int>(json['c3']),
-      c4: serializer.fromJson<int>(json['c4']),
-      c5: serializer.fromJson<int>(json['c5']),
-      total: serializer.fromJson<int>(json['total']),
+      c1: serializer.fromJson<double>(json['c1']),
+      c2: serializer.fromJson<double>(json['c2']),
+      c3: serializer.fromJson<double>(json['c3']),
+      c4: serializer.fromJson<double>(json['c4']),
+      c5: serializer.fromJson<double>(json['c5']),
+      total: serializer.fromJson<double>(json['total']),
       remarkC1: serializer.fromJson<String>(json['remarkC1']),
       remarkC2: serializer.fromJson<String>(json['remarkC2']),
       remarkC3: serializer.fromJson<String>(json['remarkC3']),
@@ -2297,15 +2328,16 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       'id': serializer.toJson<int>(id),
       'eventId': serializer.toJson<String>(eventId),
       'teacherName': serializer.toJson<String>(teacherName),
+      'teacherType': serializer.toJson<String>(teacherType),
       'projectId': serializer.toJson<String>(projectId),
       'projectTitle': serializer.toJson<String>(projectTitle),
       'category': serializer.toJson<String>(category),
-      'c1': serializer.toJson<int>(c1),
-      'c2': serializer.toJson<int>(c2),
-      'c3': serializer.toJson<int>(c3),
-      'c4': serializer.toJson<int>(c4),
-      'c5': serializer.toJson<int>(c5),
-      'total': serializer.toJson<int>(total),
+      'c1': serializer.toJson<double>(c1),
+      'c2': serializer.toJson<double>(c2),
+      'c3': serializer.toJson<double>(c3),
+      'c4': serializer.toJson<double>(c4),
+      'c5': serializer.toJson<double>(c5),
+      'total': serializer.toJson<double>(total),
       'remarkC1': serializer.toJson<String>(remarkC1),
       'remarkC2': serializer.toJson<String>(remarkC2),
       'remarkC3': serializer.toJson<String>(remarkC3),
@@ -2321,15 +2353,16 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     int? id,
     String? eventId,
     String? teacherName,
+    String? teacherType,
     String? projectId,
     String? projectTitle,
     String? category,
-    int? c1,
-    int? c2,
-    int? c3,
-    int? c4,
-    int? c5,
-    int? total,
+    double? c1,
+    double? c2,
+    double? c3,
+    double? c4,
+    double? c5,
+    double? total,
     String? remarkC1,
     String? remarkC2,
     String? remarkC3,
@@ -2342,6 +2375,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     id: id ?? this.id,
     eventId: eventId ?? this.eventId,
     teacherName: teacherName ?? this.teacherName,
+    teacherType: teacherType ?? this.teacherType,
     projectId: projectId ?? this.projectId,
     projectTitle: projectTitle ?? this.projectTitle,
     category: category ?? this.category,
@@ -2367,6 +2401,9 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
       teacherName: data.teacherName.present
           ? data.teacherName.value
           : this.teacherName,
+      teacherType: data.teacherType.present
+          ? data.teacherType.value
+          : this.teacherType,
       projectId: data.projectId.present ? data.projectId.value : this.projectId,
       projectTitle: data.projectTitle.present
           ? data.projectTitle.value
@@ -2397,6 +2434,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
           ..write('id: $id, ')
           ..write('eventId: $eventId, ')
           ..write('teacherName: $teacherName, ')
+          ..write('teacherType: $teacherType, ')
           ..write('projectId: $projectId, ')
           ..write('projectTitle: $projectTitle, ')
           ..write('category: $category, ')
@@ -2419,10 +2457,11 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     eventId,
     teacherName,
+    teacherType,
     projectId,
     projectTitle,
     category,
@@ -2440,7 +2479,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
     overallRemark,
     createdAt,
     synced,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2448,6 +2487,7 @@ class ProjectMark extends DataClass implements Insertable<ProjectMark> {
           other.id == this.id &&
           other.eventId == this.eventId &&
           other.teacherName == this.teacherName &&
+          other.teacherType == this.teacherType &&
           other.projectId == this.projectId &&
           other.projectTitle == this.projectTitle &&
           other.category == this.category &&
@@ -2471,15 +2511,16 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
   final Value<int> id;
   final Value<String> eventId;
   final Value<String> teacherName;
+  final Value<String> teacherType;
   final Value<String> projectId;
   final Value<String> projectTitle;
   final Value<String> category;
-  final Value<int> c1;
-  final Value<int> c2;
-  final Value<int> c3;
-  final Value<int> c4;
-  final Value<int> c5;
-  final Value<int> total;
+  final Value<double> c1;
+  final Value<double> c2;
+  final Value<double> c3;
+  final Value<double> c4;
+  final Value<double> c5;
+  final Value<double> total;
   final Value<String> remarkC1;
   final Value<String> remarkC2;
   final Value<String> remarkC3;
@@ -2492,6 +2533,7 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     this.id = const Value.absent(),
     this.eventId = const Value.absent(),
     this.teacherName = const Value.absent(),
+    this.teacherType = const Value.absent(),
     this.projectId = const Value.absent(),
     this.projectTitle = const Value.absent(),
     this.category = const Value.absent(),
@@ -2514,6 +2556,7 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     this.id = const Value.absent(),
     required String eventId,
     required String teacherName,
+    this.teacherType = const Value.absent(),
     required String projectId,
     required String projectTitle,
     this.category = const Value.absent(),
@@ -2540,15 +2583,16 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     Expression<int>? id,
     Expression<String>? eventId,
     Expression<String>? teacherName,
+    Expression<String>? teacherType,
     Expression<String>? projectId,
     Expression<String>? projectTitle,
     Expression<String>? category,
-    Expression<int>? c1,
-    Expression<int>? c2,
-    Expression<int>? c3,
-    Expression<int>? c4,
-    Expression<int>? c5,
-    Expression<int>? total,
+    Expression<double>? c1,
+    Expression<double>? c2,
+    Expression<double>? c3,
+    Expression<double>? c4,
+    Expression<double>? c5,
+    Expression<double>? total,
     Expression<String>? remarkC1,
     Expression<String>? remarkC2,
     Expression<String>? remarkC3,
@@ -2562,6 +2606,7 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
       if (id != null) 'id': id,
       if (eventId != null) 'event_id': eventId,
       if (teacherName != null) 'teacher_name': teacherName,
+      if (teacherType != null) 'teacher_type': teacherType,
       if (projectId != null) 'project_id': projectId,
       if (projectTitle != null) 'project_title': projectTitle,
       if (category != null) 'category': category,
@@ -2586,15 +2631,16 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     Value<int>? id,
     Value<String>? eventId,
     Value<String>? teacherName,
+    Value<String>? teacherType,
     Value<String>? projectId,
     Value<String>? projectTitle,
     Value<String>? category,
-    Value<int>? c1,
-    Value<int>? c2,
-    Value<int>? c3,
-    Value<int>? c4,
-    Value<int>? c5,
-    Value<int>? total,
+    Value<double>? c1,
+    Value<double>? c2,
+    Value<double>? c3,
+    Value<double>? c4,
+    Value<double>? c5,
+    Value<double>? total,
     Value<String>? remarkC1,
     Value<String>? remarkC2,
     Value<String>? remarkC3,
@@ -2608,6 +2654,7 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
       id: id ?? this.id,
       eventId: eventId ?? this.eventId,
       teacherName: teacherName ?? this.teacherName,
+      teacherType: teacherType ?? this.teacherType,
       projectId: projectId ?? this.projectId,
       projectTitle: projectTitle ?? this.projectTitle,
       category: category ?? this.category,
@@ -2640,6 +2687,9 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
     if (teacherName.present) {
       map['teacher_name'] = Variable<String>(teacherName.value);
     }
+    if (teacherType.present) {
+      map['teacher_type'] = Variable<String>(teacherType.value);
+    }
     if (projectId.present) {
       map['project_id'] = Variable<String>(projectId.value);
     }
@@ -2650,22 +2700,22 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
       map['category'] = Variable<String>(category.value);
     }
     if (c1.present) {
-      map['c1'] = Variable<int>(c1.value);
+      map['c1'] = Variable<double>(c1.value);
     }
     if (c2.present) {
-      map['c2'] = Variable<int>(c2.value);
+      map['c2'] = Variable<double>(c2.value);
     }
     if (c3.present) {
-      map['c3'] = Variable<int>(c3.value);
+      map['c3'] = Variable<double>(c3.value);
     }
     if (c4.present) {
-      map['c4'] = Variable<int>(c4.value);
+      map['c4'] = Variable<double>(c4.value);
     }
     if (c5.present) {
-      map['c5'] = Variable<int>(c5.value);
+      map['c5'] = Variable<double>(c5.value);
     }
     if (total.present) {
-      map['total'] = Variable<int>(total.value);
+      map['total'] = Variable<double>(total.value);
     }
     if (remarkC1.present) {
       map['remark_c1'] = Variable<String>(remarkC1.value);
@@ -2700,6 +2750,7 @@ class ProjectMarksCompanion extends UpdateCompanion<ProjectMark> {
           ..write('id: $id, ')
           ..write('eventId: $eventId, ')
           ..write('teacherName: $teacherName, ')
+          ..write('teacherType: $teacherType, ')
           ..write('projectId: $projectId, ')
           ..write('projectTitle: $projectTitle, ')
           ..write('category: $category, ')
@@ -3626,15 +3677,16 @@ typedef $$ProjectMarksTableCreateCompanionBuilder =
       Value<int> id,
       required String eventId,
       required String teacherName,
+      Value<String> teacherType,
       required String projectId,
       required String projectTitle,
       Value<String> category,
-      Value<int> c1,
-      Value<int> c2,
-      Value<int> c3,
-      Value<int> c4,
-      Value<int> c5,
-      Value<int> total,
+      Value<double> c1,
+      Value<double> c2,
+      Value<double> c3,
+      Value<double> c4,
+      Value<double> c5,
+      Value<double> total,
       Value<String> remarkC1,
       Value<String> remarkC2,
       Value<String> remarkC3,
@@ -3649,15 +3701,16 @@ typedef $$ProjectMarksTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> eventId,
       Value<String> teacherName,
+      Value<String> teacherType,
       Value<String> projectId,
       Value<String> projectTitle,
       Value<String> category,
-      Value<int> c1,
-      Value<int> c2,
-      Value<int> c3,
-      Value<int> c4,
-      Value<int> c5,
-      Value<int> total,
+      Value<double> c1,
+      Value<double> c2,
+      Value<double> c3,
+      Value<double> c4,
+      Value<double> c5,
+      Value<double> total,
       Value<String> remarkC1,
       Value<String> remarkC2,
       Value<String> remarkC3,
@@ -3692,6 +3745,11 @@ class $$ProjectMarksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get teacherType => $composableBuilder(
+    column: $table.teacherType,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get projectId => $composableBuilder(
     column: $table.projectId,
     builder: (column) => ColumnFilters(column),
@@ -3707,32 +3765,32 @@ class $$ProjectMarksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c1 => $composableBuilder(
+  ColumnFilters<double> get c1 => $composableBuilder(
     column: $table.c1,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c2 => $composableBuilder(
+  ColumnFilters<double> get c2 => $composableBuilder(
     column: $table.c2,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c3 => $composableBuilder(
+  ColumnFilters<double> get c3 => $composableBuilder(
     column: $table.c3,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c4 => $composableBuilder(
+  ColumnFilters<double> get c4 => $composableBuilder(
     column: $table.c4,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get c5 => $composableBuilder(
+  ColumnFilters<double> get c5 => $composableBuilder(
     column: $table.c5,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get total => $composableBuilder(
+  ColumnFilters<double> get total => $composableBuilder(
     column: $table.total,
     builder: (column) => ColumnFilters(column),
   );
@@ -3802,6 +3860,11 @@ class $$ProjectMarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get teacherType => $composableBuilder(
+    column: $table.teacherType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get projectId => $composableBuilder(
     column: $table.projectId,
     builder: (column) => ColumnOrderings(column),
@@ -3817,32 +3880,32 @@ class $$ProjectMarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c1 => $composableBuilder(
+  ColumnOrderings<double> get c1 => $composableBuilder(
     column: $table.c1,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c2 => $composableBuilder(
+  ColumnOrderings<double> get c2 => $composableBuilder(
     column: $table.c2,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c3 => $composableBuilder(
+  ColumnOrderings<double> get c3 => $composableBuilder(
     column: $table.c3,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c4 => $composableBuilder(
+  ColumnOrderings<double> get c4 => $composableBuilder(
     column: $table.c4,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get c5 => $composableBuilder(
+  ColumnOrderings<double> get c5 => $composableBuilder(
     column: $table.c5,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get total => $composableBuilder(
+  ColumnOrderings<double> get total => $composableBuilder(
     column: $table.total,
     builder: (column) => ColumnOrderings(column),
   );
@@ -3908,6 +3971,11 @@ class $$ProjectMarksTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get teacherType => $composableBuilder(
+    column: $table.teacherType,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get projectId =>
       $composableBuilder(column: $table.projectId, builder: (column) => column);
 
@@ -3919,22 +3987,22 @@ class $$ProjectMarksTableAnnotationComposer
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
-  GeneratedColumn<int> get c1 =>
+  GeneratedColumn<double> get c1 =>
       $composableBuilder(column: $table.c1, builder: (column) => column);
 
-  GeneratedColumn<int> get c2 =>
+  GeneratedColumn<double> get c2 =>
       $composableBuilder(column: $table.c2, builder: (column) => column);
 
-  GeneratedColumn<int> get c3 =>
+  GeneratedColumn<double> get c3 =>
       $composableBuilder(column: $table.c3, builder: (column) => column);
 
-  GeneratedColumn<int> get c4 =>
+  GeneratedColumn<double> get c4 =>
       $composableBuilder(column: $table.c4, builder: (column) => column);
 
-  GeneratedColumn<int> get c5 =>
+  GeneratedColumn<double> get c5 =>
       $composableBuilder(column: $table.c5, builder: (column) => column);
 
-  GeneratedColumn<int> get total =>
+  GeneratedColumn<double> get total =>
       $composableBuilder(column: $table.total, builder: (column) => column);
 
   GeneratedColumn<String> get remarkC1 =>
@@ -3998,15 +4066,16 @@ class $$ProjectMarksTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> eventId = const Value.absent(),
                 Value<String> teacherName = const Value.absent(),
+                Value<String> teacherType = const Value.absent(),
                 Value<String> projectId = const Value.absent(),
                 Value<String> projectTitle = const Value.absent(),
                 Value<String> category = const Value.absent(),
-                Value<int> c1 = const Value.absent(),
-                Value<int> c2 = const Value.absent(),
-                Value<int> c3 = const Value.absent(),
-                Value<int> c4 = const Value.absent(),
-                Value<int> c5 = const Value.absent(),
-                Value<int> total = const Value.absent(),
+                Value<double> c1 = const Value.absent(),
+                Value<double> c2 = const Value.absent(),
+                Value<double> c3 = const Value.absent(),
+                Value<double> c4 = const Value.absent(),
+                Value<double> c5 = const Value.absent(),
+                Value<double> total = const Value.absent(),
                 Value<String> remarkC1 = const Value.absent(),
                 Value<String> remarkC2 = const Value.absent(),
                 Value<String> remarkC3 = const Value.absent(),
@@ -4019,6 +4088,7 @@ class $$ProjectMarksTableTableManager
                 id: id,
                 eventId: eventId,
                 teacherName: teacherName,
+                teacherType: teacherType,
                 projectId: projectId,
                 projectTitle: projectTitle,
                 category: category,
@@ -4042,15 +4112,16 @@ class $$ProjectMarksTableTableManager
                 Value<int> id = const Value.absent(),
                 required String eventId,
                 required String teacherName,
+                Value<String> teacherType = const Value.absent(),
                 required String projectId,
                 required String projectTitle,
                 Value<String> category = const Value.absent(),
-                Value<int> c1 = const Value.absent(),
-                Value<int> c2 = const Value.absent(),
-                Value<int> c3 = const Value.absent(),
-                Value<int> c4 = const Value.absent(),
-                Value<int> c5 = const Value.absent(),
-                Value<int> total = const Value.absent(),
+                Value<double> c1 = const Value.absent(),
+                Value<double> c2 = const Value.absent(),
+                Value<double> c3 = const Value.absent(),
+                Value<double> c4 = const Value.absent(),
+                Value<double> c5 = const Value.absent(),
+                Value<double> total = const Value.absent(),
                 Value<String> remarkC1 = const Value.absent(),
                 Value<String> remarkC2 = const Value.absent(),
                 Value<String> remarkC3 = const Value.absent(),
@@ -4063,6 +4134,7 @@ class $$ProjectMarksTableTableManager
                 id: id,
                 eventId: eventId,
                 teacherName: teacherName,
+                teacherType: teacherType,
                 projectId: projectId,
                 projectTitle: projectTitle,
                 category: category,

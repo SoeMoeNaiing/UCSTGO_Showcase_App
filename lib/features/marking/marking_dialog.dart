@@ -9,9 +9,12 @@ import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import 'marking_criteria.dart';
 
-/// Threshold at or above which a criterion is considered "high" and
-/// requires a justification remark.
-const int _kHighMarkThreshold = 9;
+/// Marks at or above this value trigger the per-criterion remark box.
+const double _kHighMarkThreshold = 9.0;
+
+/// Format a number: 9 → "9", 9.5 → "9.5", 9.0 → "9".
+String _fmtNum(num v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 class MarkingDialog extends ConsumerStatefulWidget {
   const MarkingDialog({super.key, required this.project});
@@ -22,8 +25,8 @@ class MarkingDialog extends ConsumerStatefulWidget {
 }
 
 class _MarkingDialogState extends ConsumerState<MarkingDialog> {
-  late final Map<String, int> _marks = {
-    for (final c in kMarkingCriteria) c.key: 0,
+  late final Map<String, double> _marks = {
+    for (final c in kMarkingCriteria) c.key: 0.0,
   };
   late final Map<String, TextEditingController> _criterionRemarks = {
     for (final c in kMarkingCriteria) c.key: TextEditingController(),
@@ -32,15 +35,13 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
   bool _submitting = false;
   String? _error;
 
-  int get _total => _marks.values.fold(0, (a, b) => a + b);
+  double get _total => _marks.values.fold(0.0, (a, b) => a + b);
 
-  /// True when any criterion is at or above the high-mark threshold.
   bool get _anyHigh => _marks.values.any((v) => v >= _kHighMarkThreshold);
 
-  /// True when every criterion at or above the threshold has a filled remark.
   bool get _allCriterionRemarksFilled {
     for (final c in kMarkingCriteria) {
-      final v = _marks[c.key] ?? 0;
+      final v = _marks[c.key] ?? 0.0;
       if (v >= _kHighMarkThreshold &&
           _criterionRemarks[c.key]!.text.trim().isEmpty) {
         return false;
@@ -71,7 +72,7 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '$_total / $kTotalMaxMarks',
+              '${_fmtNum(_total)} / $kTotalMaxMarks',
               style: const TextStyle(
                 fontSize: 44,
                 fontWeight: FontWeight.w900,
@@ -113,8 +114,9 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
     if (_submitting) return;
     final teacherName = ref.read(teacherNameProvider);
     if (teacherName == null) return;
+    final teacherType = ref.read(teacherTypeProvider) ?? '';
 
-    if (_total == 0) {
+    if (_total == 0.0) {
       setState(() => _error = 'Give marks on at least one criterion.');
       return;
     }
@@ -131,30 +133,31 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
     });
 
     try {
-      final db = ref.read(appDatabaseProvider);
-      String _criterionRemark(String key) {
-        final v = _marks[key] ?? 0;
+      String criterionRemark(String key) {
+        final v = _marks[key] ?? 0.0;
         if (v < _kHighMarkThreshold) return '';
         return _criterionRemarks[key]!.text.trim();
       }
 
+      final db = ref.read(appDatabaseProvider);
       final inserted = await db.insertMarkIfAbsent(
         eventId: 'mk-${const Uuid().v4()}',
         teacherName: teacherName,
+        teacherType: teacherType,
         projectId: widget.project.id,
         projectTitle: widget.project.title,
         category: widget.project.track,
-        c1: _marks['c1'] ?? 0,
-        c2: _marks['c2'] ?? 0,
-        c3: _marks['c3'] ?? 0,
-        c4: _marks['c4'] ?? 0,
-        c5: _marks['c5'] ?? 0,
+        c1: _marks['c1'] ?? 0.0,
+        c2: _marks['c2'] ?? 0.0,
+        c3: _marks['c3'] ?? 0.0,
+        c4: _marks['c4'] ?? 0.0,
+        c5: _marks['c5'] ?? 0.0,
         total: _total,
-        remarkC1: _criterionRemark('c1'),
-        remarkC2: _criterionRemark('c2'),
-        remarkC3: _criterionRemark('c3'),
-        remarkC4: _criterionRemark('c4'),
-        remarkC5: _criterionRemark('c5'),
+        remarkC1: criterionRemark('c1'),
+        remarkC2: criterionRemark('c2'),
+        remarkC3: criterionRemark('c3'),
+        remarkC4: criterionRemark('c4'),
+        remarkC5: criterionRemark('c5'),
         overallRemark: _overallRemarkCtrl.text.trim(),
       );
       if (!inserted) {
@@ -190,15 +193,14 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Header
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
             child: Row(
               children: [
                 Flexible(
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 3),
                     decoration: BoxDecoration(
                       color: widget.project.accent.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(7),
@@ -258,7 +260,6 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
             ),
           ),
           Divider(height: 1, color: AppColors.borderSubtle),
-          // Scrollable criteria list
           Flexible(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
@@ -266,7 +267,7 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                 for (final c in kMarkingCriteria) ...[
                   _CriterionBlock(
                     criterion: c,
-                    value: _marks[c.key] ?? 0,
+                    value: _marks[c.key] ?? 0.0,
                     remarkCtrl: _criterionRemarks[c.key]!,
                     enabled: !_submitting,
                     onChanged: (v) {
@@ -281,7 +282,6 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                   ),
                   const SizedBox(height: 22),
                 ],
-                // Overall remark — only when any criterion is high
                 if (_anyHigh) ...[
                   Divider(height: 1, color: AppColors.borderSubtle),
                   const SizedBox(height: 14),
@@ -334,7 +334,6 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
               ],
             ),
           ),
-          // Sticky footer: total + submit
           Container(
             decoration: BoxDecoration(
               color: AppColors.surfaceElevated,
@@ -358,7 +357,7 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                     ),
                     const Spacer(),
                     Text(
-                      '$_total / $kTotalMaxMarks',
+                      '${_fmtNum(_total)} / $kTotalMaxMarks',
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
@@ -423,7 +422,7 @@ InputDecoration _remarkDecoration({required String hint}) {
     filled: true,
     fillColor: AppColors.surfaceElevated,
     contentPadding:
-        const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: AppColors.borderSubtle),
@@ -437,7 +436,6 @@ InputDecoration _remarkDecoration({required String hint}) {
   );
 }
 
-/// One criterion: label + chip + slider + conditional remark field.
 class _CriterionBlock extends StatelessWidget {
   const _CriterionBlock({
     required this.criterion,
@@ -449,10 +447,10 @@ class _CriterionBlock extends StatelessWidget {
   });
 
   final MarkingCriterion criterion;
-  final int value;
+  final double value;
   final TextEditingController remarkCtrl;
   final bool enabled;
-  final ValueChanged<int> onChanged;
+  final ValueChanged<double> onChanged;
   final VoidCallback onRemarkChanged;
 
   bool get _isHigh => value >= _kHighMarkThreshold;
@@ -489,7 +487,7 @@ class _CriterionBlock extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '$value / ${criterion.max}',
+                '${_fmtNum(value)} / ${criterion.max}',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -522,20 +520,24 @@ class _CriterionBlock extends StatelessWidget {
             overlayShape: const RoundSliderOverlayShape(
               overlayRadius: 22,
             ),
-            tickMarkShape: const RoundSliderTickMarkShape(
-              tickMarkRadius: 1.5,
+            valueIndicatorShape:
+                const RectangularSliderValueIndicatorShape(),
+            valueIndicatorColor: _isHigh
+                ? AppColors.emeraldPop
+                : AppColors.royalCobalt,
+            valueIndicatorTextStyle: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
             ),
-            activeTickMarkColor: Colors.white.withValues(alpha: 0.6),
-            inactiveTickMarkColor:
-                AppColors.textSecondary.withValues(alpha: 0.3),
           ),
           child: Slider(
-            value: value.toDouble(),
+            value: value,
             min: 0,
             max: criterion.max.toDouble(),
-            divisions: criterion.max,
-            label: '$value',
-            onChanged: enabled ? (nv) => onChanged(nv.round()) : null,
+            divisions: criterion.max * 2, // 0.5 step
+            label: _fmtNum(value),
+            onChanged: enabled ? onChanged : null,
           ),
         ),
         if (_isHigh) ...[
@@ -549,30 +551,8 @@ class _CriterionBlock extends StatelessWidget {
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontSize: 13, height: 1.45),
             onChanged: (_) => onRemarkChanged(),
-            decoration: InputDecoration(
-              hintText: 'Why $value/${criterion.max}? (required)',
-              hintStyle: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary.withValues(alpha: 0.8),
-              ),
-              filled: true,
-              fillColor: AppColors.surfaceElevated,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: BorderSide(color: AppColors.borderSubtle),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(
-                  color: AppColors.royalCobalt,
-                  width: 1.5,
-                ),
-              ),
-              counterText: '',
+            decoration: _remarkDecoration(
+              hint: 'Why ${_fmtNum(value)}/${criterion.max}? (required)',
             ),
           ),
           const SizedBox(height: 6),

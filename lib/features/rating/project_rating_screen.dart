@@ -297,7 +297,7 @@ class _MarkingCard extends StatelessWidget {
     required this.onTap,
   });
   final ShowcaseProject project;
-  final ({int total, int c1, int c2, int c3, int c4, int c5, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})? myMark;
+  final ({double total, double c1, double c2, double c3, double c4, double c5, String teacherType, String category, String remarkC1, String remarkC2, String remarkC3, String remarkC4, String remarkC5, String overallRemark})? myMark;
   final ({double avg, int count})? aggregate;
   final VoidCallback onTap;
 
@@ -454,7 +454,7 @@ class _MarkingCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${myMark!.total} / 50',
+                        '${myMark!.total == myMark!.total.roundToDouble() ? myMark!.total.toInt() : myMark!.total} / 50',
                         style: const TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,

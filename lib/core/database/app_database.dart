@@ -21,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,6 +69,19 @@ class AppDatabase extends _$AppDatabase {
         } catch (_) {}
         try {
           await m.addColumn(projectMarks, projectMarks.overallRemark);
+        } catch (_) {}
+      }
+      if (from < 6) {
+        // project_marks: int columns → real (fractional marks).
+        // SQLite doesn't support ALTER COLUMN type directly — recreate.
+        // Data restored automatically via pullTeacherMarks on next login.
+        try { await m.deleteTable('project_marks'); } catch (_) {}
+        try { await m.createTable(projectMarks); } catch (_) {}
+      }
+      if (from < 7) {
+        // teacherType column on project_marks
+        try {
+          await m.addColumn(projectMarks, projectMarks.teacherType);
         } catch (_) {}
       }
     },
@@ -305,14 +318,15 @@ class AppDatabase extends _$AppDatabase {
     required String eventId,
     required String teacherName,
     required String projectId,
+    required String teacherType,
     required String projectTitle,
     required String category,
-    required int c1,
-    required int c2,
-    required int c3,
-    required int c4,
-    required int c5,
-    required int total,
+    required double c1,
+    required double c2,
+    required double c3,
+    required double c4,
+    required double c5,
+    required double total,
     required String remarkC1,
     required String remarkC2,
     required String remarkC3,
@@ -326,6 +340,7 @@ class AppDatabase extends _$AppDatabase {
         eventId: eventId,
         teacherName: teacherName,
         projectId: projectId,
+      teacherType: Value(teacherType),
         projectTitle: projectTitle,
         category: Value(category),
         c1: Value(c1),
@@ -349,14 +364,15 @@ class AppDatabase extends _$AppDatabase {
     required String eventId,
     required String teacherName,
     required String projectId,
+    required String teacherType,
     required String projectTitle,
     required String category,
-    required int c1,
-    required int c2,
-    required int c3,
-    required int c4,
-    required int c5,
-    required int total,
+    required double c1,
+    required double c2,
+    required double c3,
+    required double c4,
+    required double c5,
+    required double total,
     required String remarkC1,
     required String remarkC2,
     required String remarkC3,
@@ -375,6 +391,7 @@ class AppDatabase extends _$AppDatabase {
       eventId: eventId,
       teacherName: teacherName,
       projectId: projectId,
+      teacherType: teacherType,
       projectTitle: projectTitle,
       category: category,
       c1: c1,
@@ -413,8 +430,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<Map<String, ({
-    int total,
-    int c1, int c2, int c3, int c4, int c5,
+    double total,
+    double c1, double c2, double c3, double c4, double c5,
+    String teacherType,
     String category,
     String remarkC1,
     String remarkC2,
@@ -431,6 +449,7 @@ class AppDatabase extends _$AppDatabase {
         r.projectId: (
           total: r.total,
           c1: r.c1, c2: r.c2, c3: r.c3, c4: r.c4, c5: r.c5,
+          teacherType: r.teacherType,
           category: r.category,
           remarkC1: r.remarkC1,
           remarkC2: r.remarkC2,
@@ -456,12 +475,12 @@ class AppDatabase extends _$AppDatabase {
 
   Future<Map<String, ({double avg, int count})>> getMarksSummary() async {
     final rows = await select(projectMarks).get();
-    final grouped = <String, List<int>>{};
+    final grouped = <String, List<double>>{};
     for (final r in rows) {
-      (grouped[r.projectId] ??= <int>[]).add(r.total);
+      (grouped[r.projectId] ??= <double>[]).add(r.total);
     }
     return grouped.map((k, v) {
-      final sum = v.fold<int>(0, (a, b) => a + b);
+      final sum = v.fold<double>(0.0, (a, b) => a + b);
       return MapEntry(k, (avg: sum / v.length, count: v.length));
     });
   }

@@ -9,6 +9,11 @@ class CsvExportService {
   static const String kFolderName = 'Projects Marking';
 
   static String _cell(Object? v) {
+    // Numbers: strip trailing .0 so 45.0 → "45", but keep 45.5 as "45.5"
+    if (v is num) {
+      if (v == v.roundToDouble()) return v.toInt().toString();
+      return v.toString();
+    }
     final s = (v ?? '').toString();
     if (s.contains(',') ||
         s.contains('"') ||
@@ -73,7 +78,7 @@ class CsvExportService {
   }
 
   static const String myMarksHeader =
-      'Teacher,Project ID,Category,Project Title,'
+      'Teacher,Teacher Type,Project ID,Category,Project Title,'
       'Interface Design (10),Reasonable Function (10),'
       'Properly Working (10),Usability (10),Creative Idea (10),'
       'Total (50),'
@@ -86,6 +91,7 @@ class CsvExportService {
     for (final m in marks) {
       buf.writeln([
         m.teacherName,
+        m.teacherType,
         m.projectId,
         m.category,
         m.projectTitle,
@@ -112,6 +118,7 @@ class CsvExportService {
     for (final r in rows) {
       buf.writeln([
         r['teacherName'],
+        r['teacherType'],
         r['projectId'],
         r['category'],
         r['projectTitle'],

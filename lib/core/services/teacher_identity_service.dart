@@ -6,6 +6,7 @@ class TeacherIdentityService {
 
   static const String _nameKey = 'teacher_name_v1';
   static const String _idKey = 'teacher_id_v1';
+  static const String _typeKey = 'teacher_type_v1';
 
   final SharedPreferences _prefs;
 
@@ -19,19 +20,27 @@ class TeacherIdentityService {
     return (v == null || v.isEmpty) ? null : v;
   }
 
+  String? get currentTeacherType {
+    final v = _prefs.getString(_typeKey);
+    return (v == null || v.isEmpty) ? null : v;
+  }
+
   Future<void> setIdentity({
     required String name,
     required String teacherId,
+    String type = '',
   }) async {
     final n = name.trim();
     final t = teacherId.trim();
     if (n.isEmpty || t.isEmpty) return;
     await _prefs.setString(_nameKey, n);
     await _prefs.setString(_idKey, t);
+    await _prefs.setString(_typeKey, type.trim());
   }
 
   Future<void> clear() async {
     await _prefs.remove(_nameKey);
     await _prefs.remove(_idKey);
+    await _prefs.remove(_typeKey);
   }
 }

@@ -57,7 +57,9 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
       await ref.read(teacherNameProvider.notifier).setIdentity(
             name: result.name ?? '',
             teacherId: result.teacherId ?? '',
+            type: result.type ?? '',
           );
+      ref.read(teacherTypeProvider.notifier).set(result.type);
     } catch (e) {
       if (mounted) {
         setState(() {
