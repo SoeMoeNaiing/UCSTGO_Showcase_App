@@ -12,7 +12,7 @@
         android:maxSdkVersion="32" />
 
     <application
-        android:label="ucstgo_showcase_flutter_app"
+        android:label="ScienceFair Feedback"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

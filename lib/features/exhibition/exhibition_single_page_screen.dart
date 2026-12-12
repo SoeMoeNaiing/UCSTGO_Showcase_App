@@ -15,7 +15,7 @@ import 'feedback_counts_store.dart';
 import 'dart:math' as math;
 
 const Duration kCelebrationDuration = Duration(milliseconds: 1400);
-const Duration kSameReactionCooldown = Duration(seconds: 8);
+const Duration kSameReactionCooldown = Duration(seconds: 3);
 
 // ── Combo thresholds → burst amount ────────────────────────
 // Each tap inside _comboWindow bumps a combo counter.
@@ -130,7 +130,7 @@ const List<_Reaction> _reactions = [
   ),
   _Reaction(
     id: 'bad_experience',
-    label: 'BAD',
+    label: 'Unsatisfied',
     accent: AppColors.royalCobalt,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
@@ -226,8 +226,16 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
   DateTime? _cooldownUntilFor(String id) {
     final last = _lastSubmitAt[id];
     if (last == null) return null;
+    final now = DateTime.now();
+    // Defensive: a future timestamp (emulator clock jump, pause/resume, or
+    // a race between two rapid taps) stretches `until` years into the future.
+    // Reset the anchor so the countdown starts fresh from "now".
+    if (last.isAfter(now)) {
+      _lastSubmitAt[id] = now;
+      return null;
+    }
     final until = last.add(kSameReactionCooldown);
-    return DateTime.now().isBefore(until) ? until : null;
+    return now.isBefore(until) ? until : null;
   }
 
   /// Increment immediately for snappy UI. Errors are swallowed —
@@ -325,7 +333,11 @@ class _ExhState extends ConsumerState<ExhibitionSinglePageScreen> {
               ),
             ),
           ),
-          const Positioned(right: 10, bottom: 6, child: _DevTag()),
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 6,
+            right: MediaQuery.of(context).padding.right + 6,
+            child: const _DevTag(),
+          ),
         ],
       ),
     );
@@ -656,7 +668,7 @@ double amountFromThresholds(
 // ──────────────────────────────────────────────────────────────
 
 class _ReactionButton extends StatefulWidget {
-  final double amount = 5.0;
+  final double amount = 3.0;
   const _ReactionButton({
     
     required this.reaction,
@@ -718,6 +730,16 @@ class _ReactionButtonState extends State<_ReactionButton>
   }
 
   @override
+  void didUpdateWidget(covariant _ReactionButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Parent says cooldown is over → kill any local ghost timer immediately.
+    if (widget.cooldownUntil == null && _cooldownSeconds != 0) {
+      _cooldownTimer?.cancel();
+      _cooldownSeconds = 0;
+    }
+  }
+
+  @override
   void dispose() {
     _cooldownTimer?.cancel();
 
@@ -739,21 +761,22 @@ class _ReactionButtonState extends State<_ReactionButton>
     void updateCountdown() {
       if (!mounted) return;
 
-      final remaining = until.difference(DateTime.now()).inSeconds;
+      // Clamp to [0, 60] — a runaway clock or stale `until` otherwise
+      // shows "Wait 5834400s". Hard ceiling keeps UX sane no matter what.
+      final raw = until.difference(DateTime.now()).inSeconds;
+      final remaining = raw.clamp(0, 60);
 
       if (remaining <= 0) {
         _cooldownTimer?.cancel();
-
-        setState(() {
-          _cooldownSeconds = 0;
-        });
-
+        if (_cooldownSeconds != 0) {
+          setState(() => _cooldownSeconds = 0);
+        }
         return;
       }
 
-      setState(() {
-        _cooldownSeconds = remaining;
-      });
+      if (remaining != _cooldownSeconds) {
+        setState(() => _cooldownSeconds = remaining);
+      }
     }
 
     updateCountdown();
@@ -939,10 +962,10 @@ class _ReactionButtonState extends State<_ReactionButton>
       onTap: _handleTap,
       child: LayoutBuilder(
         builder: (ctx, c) {
-          final double availableHeight = (c.maxHeight - 32.0).clamp(20.0, 145.0);
+          final double availableHeight = (c.maxHeight - 32.0).clamp(20.0, 130.0);
           final double size = math.min(c.maxWidth, availableHeight);
 
-          final svgSize = size * 0.89;
+          final svgSize = size * 0.84;
           final labelSize = math.max(9.0, size * 0.11);
 
           return Column(
@@ -2112,7 +2135,7 @@ class _DevTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(8),
@@ -2128,8 +2151,8 @@ class _DevTag extends StatelessWidget {
           Text(
             'DEV · Soe Moe Naing',
             style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
+              fontSize: 8,
+              fontWeight: FontWeight.w600,
               color: AppColors.textSecondary,
               letterSpacing: 0.9,
             ),
