@@ -107,7 +107,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: Image.asset(
-                                'assets/images/ucst_logo.png',
+                                'assets/images/Logo_ucst.png',
                                 width: 64,
                                 height: 64,
                                 fit: BoxFit.contain,

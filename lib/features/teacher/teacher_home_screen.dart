@@ -387,7 +387,7 @@ class _BrandBar extends ConsumerWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(6),
             child: Image.asset(
-              'assets/images/ucst_logo.png',
+              'assets/images/Logo_ucst.png',
               width: 38,
               height: 38,
               fit: BoxFit.contain,
