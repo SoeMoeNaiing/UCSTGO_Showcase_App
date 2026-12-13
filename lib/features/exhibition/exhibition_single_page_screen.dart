@@ -130,7 +130,7 @@ const List<_Reaction> _reactions = [
   ),
   _Reaction(
     id: 'bad_experience',
-    label: 'Unsatisfied',
+    label: 'UNSATISFY',
     accent: AppColors.royalCobalt,
     svg: '''
 <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
@@ -1113,6 +1113,7 @@ class _ReactionButtonState extends State<_ReactionButton>
                             seed: widget.reaction.id.hashCode ^
                                 _burstNonce,
                             amount: effectiveAmount,
+                            reactionId: widget.reaction.id,
                           );
                         },
                       ),
@@ -1145,12 +1146,14 @@ class _MiniBurst extends StatelessWidget {
     required this.color,
     required this.seed,
     required this.amount,
+    required this.reactionId,
   });
 
   final double progress;
   final Color color;
   final int seed;
   final double amount;
+  final String reactionId;
 
   @override
   Widget build(BuildContext context) {
@@ -1164,10 +1167,89 @@ class _MiniBurst extends StatelessWidget {
             baseColor: color,
             seed: seed,
             amount: amount,
+            reactionId: reactionId,
           ),
         ),
       ),
     );
+  }
+}
+
+/// Celebration theme for one reaction — different emoji pools, palettes,
+/// and physics so "LOVE" bursts hearts and "BAD" droops like rain.
+class _BurstTheme {
+  const _BurstTheme({
+    required this.emojiGlyphs,
+    required this.palette,
+    this.gravityMult = 1.0,
+    this.reachMult = 1.0,
+    this.ringAlphaMult = 1.0,
+  });
+
+  final List<String> emojiGlyphs;
+  final List<Color> palette;
+  final double gravityMult;
+  final double reachMult;
+  final double ringAlphaMult;
+}
+
+_BurstTheme _burstThemeFor(String id) {
+  switch (id) {
+    case 'loved_show':
+      return const _BurstTheme(
+        emojiGlyphs: ['❤️', '💖', '💕', '💗', '💘', '😍', '🥰'],
+        palette: [
+          Color(0xFFFF5252),
+          Color(0xFFFF79B6),
+          Color(0xFFFF9EB8),
+          Color(0xFFFFFFFF),
+        ],
+      );
+    case 'mind_blown':
+      return const _BurstTheme(
+        emojiGlyphs: ['🤯', '⚡', '💥', '✨', '🌟', '🔥'],
+        palette: [
+          Color(0xFFFFC233),
+          Color(0xFFFF922B),
+          Color(0xFFFFE066),
+          Color(0xFFFFFFFF),
+        ],
+      );
+    case 'super_fun':
+      return const _BurstTheme(
+        emojiGlyphs: ['🎉', '🎊', '🥳', '🎈', '😂', '😄'],
+        palette: [
+          Color(0xFF4DD0E1),
+          Color(0xFF5CDB95),
+          Color(0xFFFFC233),
+          Color(0xFFFF79B6),
+          Color(0xFFFFFFFF),
+        ],
+      );
+    case 'inspired':
+      return const _BurstTheme(
+        emojiGlyphs: ['⭐', '✨', '🌟', '💫', '🌠', '🪄'],
+        palette: [
+          Color(0xFF5CDB95),
+          Color(0xFF4DD0E1),
+          Color(0xFFA78BFA),
+          Color(0xFFFFFFFF),
+        ],
+      );
+    case 'bad_experience':
+    default:
+      return const _BurstTheme(
+        emojiGlyphs: ['💔', '😞', '😢', '👎', '💧', '😔'],
+        palette: [
+          Color(0xFF5C5CE6),
+          Color(0xFF7B7B9E),
+          Color(0xFFB0B0C0),
+          Color(0xFFFFFFFF),
+        ],
+        gravityMult: 1.8,
+        reachMult: 0.65,
+        ringAlphaMult: 0.5,
+      );
   }
 }
 
@@ -1179,23 +1261,15 @@ class _BurstPainter extends CustomPainter {
     required this.baseColor,
     required this.seed,
     required this.amount,
-  });
+    required this.reactionId,
+  }) : _theme = _burstThemeFor(reactionId);
 
   final double progress;
   final Color baseColor;
   final int seed;
   final double amount;
-
-  static const _emojiGlyphs = ['✨', '🎉', '⭐', '💖', '🎊', '⚡', '💫', '🌟', '🎈'];
-  static const _festivePalette = [
-    Color(0xFFFF5252), // coral
-    Color(0xFFFFC233), // amber
-    Color(0xFF4DD0E1), // cyan
-    Color(0xFF5CDB95), // mint
-    Color(0xFFA78BFA), // violet
-    Color(0xFFFF79B6), // pink
-    Color(0xFFFFFFFF), // white
-  ];
+  final String reactionId;
+  final _BurstTheme _theme;
 
   static final Map<String, TextPainter> _emojiCache = {};
 
@@ -1224,7 +1298,7 @@ final intensity = amount.clamp(0.4, 2.8);
     // Fast-out travel, gentle coast.
     final burstEase = Curves.easeOutCubic.transform(progress);
     // Stronger gravity so particles fall like real confetti.
-    final gravity = math.pow(progress, 2.1) * 46.0 * (0.8 + intensity * 0.2);
+    final gravity = math.pow(progress, 2.1) * 46.0 * (0.8 + intensity * 0.2) * _theme.gravityMult;
 
     // Smooth fade-out — no hard step.
     final fadeAlpha = progress < 0.6
@@ -1271,7 +1345,7 @@ final intensity = amount.clamp(0.4, 2.8);
         Paint()
           // TUNE: 0.55 = ring halo alpha — lower for subtler glow
           ..color = baseColor.withValues(
-              alpha: (ringFade * 0.42 * (0.7 + 0.3 * intensity))
+              alpha: (ringFade * 0.42 * (0.7 + 0.3 * intensity) * _theme.ringAlphaMult)
                   .clamp(0.0, 1.0))
           ..style = PaintingStyle.stroke
           // TUNE: 10.0 = base ring width · 2.0 = intensity bonus
@@ -1300,9 +1374,10 @@ final intensity = amount.clamp(0.4, 2.8);
       final angle = baseAngle + (rng.nextDouble() - 0.5) * 0.55;
 
       final isOuter = i % 3 != 0;
-      final reach = isOuter
-          ? (55.0 + rng.nextDouble() * 58.0) * (0.85 + 0.15 * intensity)
-          : (18.0 + rng.nextDouble() * 36.0) * (0.85 + 0.15 * intensity);
+      final reach = (isOuter
+              ? (55.0 + rng.nextDouble() * 58.0) * (0.85 + 0.15 * intensity)
+              : (18.0 + rng.nextDouble() * 36.0) * (0.85 + 0.15 * intensity)) *
+          _theme.reachMult;
 
       final drift = (rng.nextDouble() - 0.5) * 16.0 * burstEase;
       final driftAngle = angle + math.pi / 2;
@@ -1322,8 +1397,9 @@ final intensity = amount.clamp(0.4, 2.8);
 
       // ── Colourful palette pick ──────────────────────────
       final roll = rng.nextDouble();
-      final Color pick =
-          roll < 0.25 ? baseColor : _festivePalette[rng.nextInt(_festivePalette.length)];
+      final Color pick = roll < 0.25
+          ? baseColor
+          : _theme.palette[rng.nextInt(_theme.palette.length)];
       final particleColor = pick.withValues(alpha: fadeAlpha);
 
       // ── Shape pick (weighted) ───────────────────────────
@@ -1420,7 +1496,8 @@ final intensity = amount.clamp(0.4, 2.8);
           break;
 
         case _ParticleType.emoji:
-          final glyph = _emojiGlyphs[rng.nextInt(_emojiGlyphs.length)];
+          final glyph =
+              _theme.emojiGlyphs[rng.nextInt(_theme.emojiGlyphs.length)];
           final tp = _emojiPainter(glyph);
           final emojiSize = (20.0 + rng.nextDouble() * 10.0) * scale;
           final emojiScale = emojiSize / 22.0;
@@ -1489,7 +1566,8 @@ final intensity = amount.clamp(0.4, 2.8);
     return oldDelegate.progress != progress ||
         oldDelegate.baseColor != baseColor ||
         oldDelegate.seed != seed ||
-        oldDelegate.amount != amount;
+        oldDelegate.amount != amount ||
+        oldDelegate.reactionId != reactionId;
   }
 }
 
