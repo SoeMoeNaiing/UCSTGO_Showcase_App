@@ -433,7 +433,7 @@ class _MarkingCard extends StatelessWidget {
                 ),
               ],
               const Spacer(),
-              if (_marked)
+              if (_marked) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 14, vertical: 8),
@@ -464,7 +464,35 @@ class _MarkingCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                )
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: onTap,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.royalCobalt,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 9),
+                    minimumSize: const Size(0, 36),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: const Icon(
+                    Icons.playlist_add_check_rounded,
+                    size: 14,
+                  ),
+                  label: const Text(
+                    'UPDATE',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                ),
+              ]
               else
                 FilledButton.icon(
                   onPressed: onTap,

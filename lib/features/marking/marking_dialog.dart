@@ -9,10 +9,8 @@ import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
 import 'marking_criteria.dart';
 
-/// Marks at or above this value trigger the per-criterion remark box.
 const double _kHighMarkThreshold = 9.0;
 
-/// Format a number: 9 → "9", 9.5 → "9.5", 9.0 → "9".
 String _fmtNum(num v) =>
     v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
@@ -25,18 +23,14 @@ class MarkingDialog extends ConsumerStatefulWidget {
 }
 
 class _MarkingDialogState extends ConsumerState<MarkingDialog> {
-  late final Map<String, double> _marks = {
-    for (final c in kMarkingCriteria) c.key: 0.0,
-  };
-  late final Map<String, TextEditingController> _criterionRemarks = {
-    for (final c in kMarkingCriteria) c.key: TextEditingController(),
-  };
+  late Map<String, double> _marks;
+  late Map<String, TextEditingController> _criterionRemarks;
   final _overallRemarkCtrl = TextEditingController();
   bool _submitting = false;
   String? _error;
+  bool _isUpdate = false;
 
   double get _total => _marks.values.fold(0.0, (a, b) => a + b);
-
   bool get _anyHigh => _marks.values.any((v) => v >= _kHighMarkThreshold);
 
   bool get _allCriterionRemarksFilled {
@@ -48,6 +42,73 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
       }
     }
     return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Pre-fill if this teacher already marked this project.
+    // Use `.value` if already loaded, otherwise fall back to a direct
+    // DB read so we don't depend on provider load timing.
+    final marking = ref.read(teacherMarkingStateProvider).value;
+    final existing = marking?.myMarks[widget.project.id];
+    _isUpdate = existing != null;
+    _applyExisting(existing);
+
+    // If provider wasn't loaded yet, fetch from DB directly (async)
+    if (existing == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final teacherName = ref.read(teacherNameProvider);
+        if (teacherName == null || !mounted) return;
+        final db = ref.read(appDatabaseProvider);
+        try {
+          final fromDb = await db.getMyMarks(teacherName);
+          final direct = fromDb[widget.project.id];
+          if (direct != null && mounted) {
+            setState(() {
+              _isUpdate = true;
+              _applyExisting(direct);
+            });
+          }
+        } catch (_) {}
+      });
+    }
+  }
+
+  void _applyExisting((
+    {
+      double total,
+      double c1,
+      double c2,
+      double c3,
+      double c4,
+      double c5,
+      String teacherType,
+      String category,
+      String remarkC1,
+      String remarkC2,
+      String remarkC3,
+      String remarkC4,
+      String remarkC5,
+      String overallRemark,
+    })? existing,
+  ) {
+    _marks = {
+      'c1': existing?.c1 ?? 0.0,
+      'c2': existing?.c2 ?? 0.0,
+      'c3': existing?.c3 ?? 0.0,
+      'c4': existing?.c4 ?? 0.0,
+      'c5': existing?.c5 ?? 0.0,
+    };
+    _criterionRemarks = {
+      'c1': TextEditingController(text: existing?.remarkC1 ?? ''),
+      'c2': TextEditingController(text: existing?.remarkC2 ?? ''),
+      'c3': TextEditingController(text: existing?.remarkC3 ?? ''),
+      'c4': TextEditingController(text: existing?.remarkC4 ?? ''),
+      'c5': TextEditingController(text: existing?.remarkC5 ?? ''),
+    };
+    _overallRemarkCtrl.text = existing?.overallRemark ?? '';
   }
 
   @override
@@ -64,9 +125,9 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text(
-          'Confirm marks',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          _isUpdate ? 'Confirm update' : 'Confirm marks',
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -81,10 +142,12 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'This submission is final and cannot be changed.',
+            Text(
+              _isUpdate
+                  ? 'This will replace the previous score.'
+                  : 'This submission is final and cannot be changed.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, height: 1.4),
+              style: const TextStyle(fontSize: 13, height: 1.4),
             ),
           ],
         ),
@@ -99,9 +162,9 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'CONFIRM',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            child: Text(
+              _isUpdate ? 'UPDATE' : 'CONFIRM',
+              style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -133,14 +196,14 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
     });
 
     try {
-      String criterionRemark(String key) {
+      String _criterionRemark(String key) {
         final v = _marks[key] ?? 0.0;
         if (v < _kHighMarkThreshold) return '';
         return _criterionRemarks[key]!.text.trim();
       }
 
       final db = ref.read(appDatabaseProvider);
-      final inserted = await db.insertMarkIfAbsent(
+      final ok = await db.upsertMark(
         eventId: 'mk-${const Uuid().v4()}',
         teacherName: teacherName,
         teacherType: teacherType,
@@ -153,17 +216,17 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
         c4: _marks['c4'] ?? 0.0,
         c5: _marks['c5'] ?? 0.0,
         total: _total,
-        remarkC1: criterionRemark('c1'),
-        remarkC2: criterionRemark('c2'),
-        remarkC3: criterionRemark('c3'),
-        remarkC4: criterionRemark('c4'),
-        remarkC5: criterionRemark('c5'),
+        remarkC1: _criterionRemark('c1'),
+        remarkC2: _criterionRemark('c2'),
+        remarkC3: _criterionRemark('c3'),
+        remarkC4: _criterionRemark('c4'),
+        remarkC5: _criterionRemark('c5'),
         overallRemark: _overallRemarkCtrl.text.trim(),
       );
-      if (!inserted) {
+      if (!ok) {
         if (mounted) {
           setState(() {
-            _error = 'Already marked this project.';
+            _error = 'Could not save. Try again.';
             _submitting = false;
           });
         }
@@ -217,6 +280,26 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                     ),
                   ),
                 ),
+                if (_isUpdate) ...[
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.emeraldPop.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'EDITING',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.emeraldPop,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 IconButton(
                   onPressed:
@@ -394,7 +477,9 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                       ),
                     ),
                     child: Text(
-                      _submitting ? 'SAVING…' : 'SAVE MARKS',
+                      _submitting
+                          ? 'SAVING…'
+                          : (_isUpdate ? 'UPDATE MARKS' : 'SAVE MARKS'),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -421,22 +506,20 @@ InputDecoration _remarkDecoration({required String hint}) {
     ),
     filled: true,
     fillColor: AppColors.surfaceElevated,
-    contentPadding:
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: AppColors.borderSubtle),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide:
-          const BorderSide(color: AppColors.royalCobalt, width: 1.5),
+      borderSide: const BorderSide(color: AppColors.royalCobalt, width: 1.5),
     ),
     counterText: '',
   );
 }
 
-class _CriterionBlock extends StatelessWidget {
+class _CriterionBlock extends StatefulWidget {
   const _CriterionBlock({
     required this.criterion,
     required this.value,
@@ -453,10 +536,26 @@ class _CriterionBlock extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final VoidCallback onRemarkChanged;
 
-  bool get _isHigh => value >= _kHighMarkThreshold;
+  @override
+  State<_CriterionBlock> createState() => _CriterionBlockState();
+}
+
+class _CriterionBlockState extends State<_CriterionBlock> {
+  late double _localValue = widget.value;
+
+  @override
+  void didUpdateWidget(covariant _CriterionBlock old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value && widget.value != _localValue) {
+      _localValue = widget.value;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final criterion = widget.criterion;
+    final isHigh = _localValue >= _kHighMarkThreshold;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -475,25 +574,19 @@ class _CriterionBlock extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 11,
-                vertical: 5,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
               decoration: BoxDecoration(
-                color: (_isHigh
-                        ? AppColors.emeraldPop
-                        : AppColors.royalCobalt)
+                color: (isHigh ? AppColors.emeraldPop : AppColors.royalCobalt)
                     .withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '${_fmtNum(value)} / ${criterion.max}',
+                '${_fmtNum(_localValue)} / ${criterion.max}',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: _isHigh
-                      ? AppColors.emeraldPop
-                      : AppColors.royalCobalt,
+                  color:
+                      isHigh ? AppColors.emeraldPop : AppColors.royalCobalt,
                 ),
               ),
             ),
@@ -502,29 +595,23 @@ class _CriterionBlock extends StatelessWidget {
         const SizedBox(height: 4),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
-            activeTrackColor: _isHigh
-                ? AppColors.emeraldPop
-                : AppColors.royalCobalt,
+            activeTrackColor:
+                isHigh ? AppColors.emeraldPop : AppColors.royalCobalt,
             inactiveTrackColor: AppColors.surfaceElevated,
-            thumbColor:
-                _isHigh ? AppColors.emeraldPop : AppColors.royalCobalt,
-            overlayColor: (_isHigh
-                    ? AppColors.emeraldPop
-                    : AppColors.royalCobalt)
-                .withValues(alpha: 0.15),
+            thumbColor: isHigh ? AppColors.emeraldPop : AppColors.royalCobalt,
+            overlayColor:
+                (isHigh ? AppColors.emeraldPop : AppColors.royalCobalt)
+                    .withValues(alpha: 0.15),
             trackHeight: 6,
             thumbShape: const RoundSliderThumbShape(
               enabledThumbRadius: 10,
               elevation: 2,
             ),
-            overlayShape: const RoundSliderOverlayShape(
-              overlayRadius: 22,
-            ),
+            overlayShape: const RoundSliderOverlayShape(overlayRadius: 22),
             valueIndicatorShape:
                 const RectangularSliderValueIndicatorShape(),
-            valueIndicatorColor: _isHigh
-                ? AppColors.emeraldPop
-                : AppColors.royalCobalt,
+            valueIndicatorColor:
+                isHigh ? AppColors.emeraldPop : AppColors.royalCobalt,
             valueIndicatorTextStyle: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
@@ -532,27 +619,32 @@ class _CriterionBlock extends StatelessWidget {
             ),
           ),
           child: Slider(
-            value: value,
+            value: _localValue,
             min: 0,
             max: criterion.max.toDouble(),
-            divisions: criterion.max * 2, // 0.5 step
-            label: _fmtNum(value),
-            onChanged: enabled ? onChanged : null,
+            divisions: criterion.max * 2,
+            label: _fmtNum(_localValue),
+            onChanged: widget.enabled
+                ? (v) => setState(() => _localValue = v)
+                : null,
+            onChangeEnd: widget.enabled
+                ? (v) => widget.onChanged(v)
+                : null,
           ),
         ),
-        if (_isHigh) ...[
+        if (isHigh) ...[
           const SizedBox(height: 8),
           TextField(
-            controller: remarkCtrl,
-            enabled: enabled,
+            controller: widget.remarkCtrl,
+            enabled: widget.enabled,
             maxLines: 3,
             minLines: 2,
             maxLength: 200,
             textCapitalization: TextCapitalization.sentences,
             style: const TextStyle(fontSize: 13, height: 1.45),
-            onChanged: (_) => onRemarkChanged(),
+            onChanged: (_) => widget.onRemarkChanged(),
             decoration: _remarkDecoration(
-              hint: 'Why ${_fmtNum(value)}/${criterion.max}? (required)',
+              hint: 'Why ${_fmtNum(_localValue)}/${criterion.max}? (required)',
             ),
           ),
           const SizedBox(height: 6),

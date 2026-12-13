@@ -411,6 +411,86 @@ class AppDatabase extends _$AppDatabase {
     return true;
   }
 
+  /// Insert if (teacherName, projectId) doesn't exist yet, otherwise
+  /// update the existing row. Marks `synced=false` so the change re-syncs.
+  Future<bool> upsertMark({
+    required String eventId,
+    required String teacherName,
+    required String teacherType,
+    required String projectId,
+    required String projectTitle,
+    required String category,
+    required double c1,
+    required double c2,
+    required double c3,
+    required double c4,
+    required double c5,
+    required double total,
+    required String remarkC1,
+    required String remarkC2,
+    required String remarkC3,
+    required String remarkC4,
+    required String remarkC5,
+    required String overallRemark,
+    DateTime? createdAt,
+  }) async {
+    final existing = await (select(projectMarks)
+          ..where((t) =>
+              t.teacherName.equals(teacherName) & t.projectId.equals(projectId))
+          ..limit(1))
+        .getSingleOrNull();
+
+    if (existing != null) {
+      // Update — keep original eventId, re-sync
+      await (update(projectMarks)..where((t) => t.id.equals(existing.id))).write(
+        ProjectMarksCompanion(
+          teacherType: Value(teacherType),
+          category: Value(category),
+          c1: Value(c1),
+          c2: Value(c2),
+          c3: Value(c3),
+          c4: Value(c4),
+          c5: Value(c5),
+          total: Value(total),
+          remarkC1: Value(remarkC1),
+          remarkC2: Value(remarkC2),
+          remarkC3: Value(remarkC3),
+          remarkC4: Value(remarkC4),
+          remarkC5: Value(remarkC5),
+          overallRemark: Value(overallRemark),
+          createdAt: Value(createdAt ?? DateTime.now().toUtc()),
+          synced: const Value(false),
+        ),
+      );
+      return true;
+    }
+
+    await into(projectMarks).insert(
+      ProjectMarksCompanion.insert(
+        eventId: eventId,
+        teacherName: teacherName,
+        teacherType: Value(teacherType),
+        projectId: projectId,
+        projectTitle: projectTitle,
+        category: Value(category),
+        c1: Value(c1),
+        c2: Value(c2),
+        c3: Value(c3),
+        c4: Value(c4),
+        c5: Value(c5),
+        total: Value(total),
+        remarkC1: Value(remarkC1),
+        remarkC2: Value(remarkC2),
+        remarkC3: Value(remarkC3),
+        remarkC4: Value(remarkC4),
+        remarkC5: Value(remarkC5),
+        overallRemark: Value(overallRemark),
+        createdAt: createdAt ?? DateTime.now().toUtc(),
+      ),
+    );
+    return true;
+  }
+
   Future<List<ProjectMark>> getUnsyncedMarks() {
     return (select(projectMarks)..where((t) => t.synced.equals(false))).get();
   }
