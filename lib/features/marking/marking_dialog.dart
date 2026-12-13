@@ -144,8 +144,8 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
             const SizedBox(height: 8),
             Text(
               _isUpdate
-                  ? 'This will replace the previous score.'
-                  : 'This submission is final and cannot be changed.',
+                  ? 'This will replace your previous score.'
+                  : 'You can update this score anytime from the project list.',
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 13, height: 1.4),
             ),

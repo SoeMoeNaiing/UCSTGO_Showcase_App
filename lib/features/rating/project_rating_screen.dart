@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/pale_category_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/exhibition_stage.dart';
 import '../../core/widgets/pop_modal.dart';
@@ -90,7 +91,7 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
                   ),
                   const SizedBox(height: 6),
                   const Text(
-                    'Rate each criterion 0 to max. Total out of 100. '
+                    'Score each criterion out of its max. Update anytime.'
                     'One submission per project — final.',
                     style: TextStyle(
                       fontSize: 13,
@@ -175,7 +176,7 @@ class _Header extends StatelessWidget {
               ),
               SizedBox(height: 2),
               Text(
-                '100-MARK RUBRIC',
+                '50-MARK RUBRIC',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -305,14 +306,16 @@ class _MarkingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleColor = paleColorForCategory(project.track);
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: paleColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _marked
               ? AppColors.emeraldPop.withValues(alpha: 0.55)
-              : AppColors.borderSubtle,
+              : paleColor.withValues(alpha: 0.30),
           width: _marked ? 1.5 : 1,
         ),
       ),
@@ -327,7 +330,7 @@ class _MarkingCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 9, vertical: 3),
                   decoration: BoxDecoration(
-                    color: project.accent.withValues(alpha: 0.16),
+                    color: paleColor.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: Text(
@@ -338,7 +341,7 @@ class _MarkingCard extends StatelessWidget {
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
-                      color: project.accent,
+                      color: paleColor.withValues(alpha: 0.95),
                     ),
                   ),
                 ),
@@ -527,3 +530,48 @@ class _MarkingCard extends StatelessWidget {
     );
   }
 }
+
+// ──────────────────────────────────────────────────────────────
+// Compact guide banner — appears under the hero copy
+// ──────────────────────────────────────────────────────────────
+class _MarkingTipBanner extends StatelessWidget {
+  const _MarkingTipBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.royalCobalt.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: AppColors.royalCobalt.withValues(alpha: 0.18),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lightbulb_outline_rounded,
+            size: 15,
+            color: AppColors.royalCobalt,
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Score each criterion out of its max. Update anytime.'
+              'You can update your marks anytime.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+

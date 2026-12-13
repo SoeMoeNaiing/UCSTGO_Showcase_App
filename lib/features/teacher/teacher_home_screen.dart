@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/pale_category_colors.dart';
 import '../../core/services/csv_export_service.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
@@ -45,39 +46,47 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Kick a fresh pull once the page mounts (fixes the "0 for a few
-    // seconds" flash after returning from rating).
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Fire-and-forget sync (bounded internally by per-request timeouts).
-      // ignore: discarded_futures
-      ref.read(sheetsSyncServiceProvider).syncPending();
-      // Kick a fresh pull immediately — the notifier's own serialization
-      // ensures this doesn't stack with the periodic timer.
-      // ignore: discarded_futures
-      ref.read(rankingsProvider.notifier).refresh();
-      // Pull this teacher's marks from server for cross-device sync.
-      final teacherName = ref.read(teacherNameProvider);
-      if (teacherName != null) {
-        // ignore: discarded_futures
-        Future.microtask(() async {
-          try {
-            await ref.read(teacherMarksPullerProvider(teacherName).future);
-            if (mounted) {
-              ref.invalidate(teacherMarkingStateProvider);
-              ref.invalidate(allMarksSummaryProvider);
-            }
-          } catch (_) {}
-        
-      ref.invalidate(allMarksCompletionProvider);});
-      }
 
+    // Capture the ProviderContainer — survives widget disposal,
+    // unlike `ref` which throws after deactivation.
+    final container = ProviderScope.containerOf(context, listen: false);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+
+      // 1. Push pending marks
+      try {
+        await container.read(sheetsSyncServiceProvider).syncPending();
+      } catch (_) {}
+      if (!mounted) return;
+
+      // 2. Refresh rankings (fire-and-forget pull)
+      try {
+        await container.read(rankingsProvider.notifier).refresh();
+      } catch (_) {}
+      if (!mounted) return;
+
+      // 3. Pull this teacher's marks from server for cross-device sync
+      final teacherName = container.read(teacherNameProvider);
+      if (teacherName != null) {
+        try {
+          await container
+              .read(teacherMarksPullerProvider(teacherName).future);
+        } catch (_) {}
+        if (!mounted) return;
+
+        container.invalidate(teacherMarkingStateProvider);
+        container.invalidate(allMarksSummaryProvider);
+        container.invalidate(allMarksCompletionProvider);
+      }
     });
+
     // Auto-refresh every 30s while home is visible.
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) {
+      if (!mounted) return;
+      try {
         ref.read(rankingsProvider.notifier).refresh();
-      }
+      } catch (_) {}
     });
   }
 
@@ -415,7 +424,7 @@ class _BrandBar extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'PROJECT EVALUATION',
+                'JUDGE DESK',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -797,13 +806,24 @@ class _CategoryRankingCard extends StatelessWidget {
     final topThree = ranked.take(3).toList();
     final totalInTrack = ranked.length + unranked.length;
     final hasRanked = ranked.isNotEmpty;
+    final paleColor = paleColorForCategory(track);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: paleColor.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(
+          color: paleColor.withValues(alpha: 0.35),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: paleColor.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,10 +831,10 @@ class _CategoryRankingCard extends StatelessWidget {
           // ── Header: icon + name + count + VIEW ALL (right) ──
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.leaderboard_rounded,
                 size: 16,
-                color: AppColors.royalCobalt,
+                color: paleColor.withValues(alpha: 0.9),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -836,15 +856,15 @@ class _CategoryRankingCard extends StatelessWidget {
                   vertical: 2,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.surfaceElevated,
+                  color: paleColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '${ranked.length}/$totalInTrack',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary,
+                    color: paleColor.withValues(alpha: 0.95),
                   ),
                 ),
               ),
@@ -924,14 +944,19 @@ class _RankRow extends StatelessWidget {
   final ShowcaseProject project;
   final ({double avg, int count}) stat;
 
+  Color get _paleColor => paleColorForCategory(project.track);
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: _paleColor.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(
+          color: _paleColor.withValues(alpha: 0.30),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -940,15 +965,15 @@ class _RankRow extends StatelessWidget {
             height: 24,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.royalCobalt.withValues(alpha: 0.12),
+              color: _paleColor.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               '$rank',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
-                color: AppColors.royalCobalt,
+                color: _paleColor.withValues(alpha: 0.95),
               ),
             ),
           ),
@@ -1039,10 +1064,10 @@ class _CategoryRankingSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 12, 12),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.leaderboard_rounded,
                   size: 20,
-                  color: AppColors.royalCobalt,
+                  color: paleColorForCategory(track).withValues(alpha: 0.9),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1113,15 +1138,20 @@ class _ModalRow extends StatelessWidget {
   final ShowcaseProject project;
   final ({double avg, int count})? stat;
 
+  Color get _paleColor => paleColorForCategory(project.track);
+
   @override
   Widget build(BuildContext context) {
     final hasVotes = stat != null && stat!.count > 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated,
+        color: _paleColor.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderSubtle),
+        border: Border.all(
+          color: _paleColor.withValues(alpha: 0.30),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -1130,15 +1160,15 @@ class _ModalRow extends StatelessWidget {
             height: 28,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.royalCobalt.withValues(alpha: 0.12),
+              color: _paleColor.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               '$rank',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: AppColors.royalCobalt,
+                color: _paleColor.withValues(alpha: 0.95),
               ),
             ),
           ),
@@ -1291,24 +1321,24 @@ class _DownloadButtons extends ConsumerWidget {
       allAccent = null;
       allEnabled = false;
     } else if (!serverOk) {
-      allSubtitle = 'Unable to verify · pull down to refresh';
+      allSubtitle = 'Offline · pull to refresh';
       allIcon = Icons.refresh_rounded;
       allAccent = null;
       allEnabled = false;
     } else if (totalTeachers == 0) {
-      allSubtitle = 'No $plural have submitted marks yet';
+      allSubtitle = 'No $plural marks yet';
       allIcon = Icons.lock_outline_rounded;
       allAccent = null;
       allEnabled = false;
     } else if (allComplete) {
       allSubtitle =
-          'All $totalTeachers $plural ready · ${completion?.totalProjects ?? 0} projects';
+          'All $totalTeachers $plural · ${completion?.totalProjects ?? 0} projects';
       allIcon = Icons.groups_rounded;
       allAccent = AppColors.emeraldPop;
       allEnabled = true;
     } else {
       allSubtitle =
-          '$completeCount/$totalTeachers $plural complete · waiting for $remaining more';
+          '$completeCount/$totalTeachers · $remaining left';
       allIcon = Icons.lock_outline_rounded;
       allAccent = null;
       allEnabled = false;
@@ -1322,7 +1352,7 @@ class _DownloadButtons extends ConsumerWidget {
           title: 'Download my marks',
           subtitle: canDownloadMine
               ? '$myMarkCount project${myMarkCount == 1 ? "" : "s"} marked'
-              : 'Mark at least one project first',
+              : 'No marks yet',
           enabled: canDownloadMine,
           onTap: onDownloadMine,
         ),

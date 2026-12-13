@@ -122,7 +122,7 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text('PROJECT EVALUATION',
+                        const Text('JUDGE DESK',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
