@@ -81,7 +81,7 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
                   _Header(onBack: _goHome),
                   SizedBox(height: isWide ? 28 : 18),
                   Text(
-                    'Mark projects',
+                    'Judge Desk',
                     style: TextStyle(
                       fontSize: isWide ? 36 : 26,
                       fontWeight: FontWeight.w800,
@@ -92,7 +92,7 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
                   const SizedBox(height: 6),
                   const Text(
                     'Score each criterion out of its max. Update anytime.'
-                    'One submission per project — final.',
+                    ,
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
