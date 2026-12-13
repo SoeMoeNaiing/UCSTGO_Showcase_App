@@ -12,7 +12,7 @@
         android:maxSdkVersion="32" />
 
     <application
-        android:label="ScienceFair Feedback"
+        android:usesCleartextTraffic="false" android:allowBackup="false" android:label="Judge Desk"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

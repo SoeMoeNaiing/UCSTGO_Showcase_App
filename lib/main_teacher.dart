@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,6 +52,7 @@ class TeacherApp extends ConsumerStatefulWidget {
 
 class _TeacherAppState extends ConsumerState<TeacherApp>
     with WidgetsBindingObserver {
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   static const Duration _pullCooldown = Duration(seconds: 60);
   Timer? _pollTimer;
   DateTime? _lastCatalogPull;
@@ -60,6 +62,19 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+
+    // Retry sync on network restore — marks are saved locally and will
+    // push automatically when wifi/mobile data comes back.
+    _connectivitySub = Connectivity()
+        .onConnectivityChanged
+        .listen((List<ConnectivityResult> results) {
+      final hasNetwork = results.any((r) => r != ConnectivityResult.none);
+      if (hasNetwork && mounted) {
+        // ignore: avoid_print
+        print('=== connectivity restored, syncing ===');
+        _triggerSync();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(_runSyncCycle(forcePull: true));
@@ -96,8 +111,16 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
     }
   }
 
+  void _triggerSync() {
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      container.read(sheetsSyncServiceProvider).syncPending();
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     _pollTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -119,7 +142,7 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
 
     if (!isFullyLoggedIn) {
       return MaterialApp(
-        title: 'UCSTGO Teacher',
+        title: 'Judge Desk',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         home: const TeacherEntryScreen(),
@@ -128,7 +151,7 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
 
     final router = ref.watch(teacherRouterProvider);
     return MaterialApp.router(
-      title: 'UCSTGO Teacher',
+      title: 'Judge Desk',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,
