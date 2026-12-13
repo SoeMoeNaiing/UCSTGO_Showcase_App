@@ -482,15 +482,22 @@ final allMarksCompletionProvider = FutureProvider.autoDispose<({
   bool allComplete,
   List<TeacherCompletion> teachers,
   int totalProjects,
+  String type,
 })>((ref) async {
+  // Completion is scoped by the current teacher's type.
+  // External judges only count other External Judges; rankings stay global.
+  final currentType = ref.watch(teacherTypeProvider) ?? '';
   final service = ref.watch(sheetsSyncServiceProvider);
-  final res = await service.pullTeacherCompletion();
+  final res = await service.pullTeacherCompletion(
+    type: currentType.isEmpty ? null : currentType,
+  );
   if (res == null) {
     return (
       ok: false,
       allComplete: false,
       teachers: <TeacherCompletion>[],
       totalProjects: 0,
+      type: currentType,
     );
   }
   final total = res.totalProjects;
@@ -510,6 +517,7 @@ final allMarksCompletionProvider = FutureProvider.autoDispose<({
     allComplete: allComplete,
     teachers: teachers,
     totalProjects: total,
+    type: currentType,
   );
 });
 

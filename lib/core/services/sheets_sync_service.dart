@@ -317,13 +317,15 @@ class SheetsSyncService {
 
   /// Pull every mark row from the sheet's Marks tab.
   /// Returns null on network/config failure.
-  Future<List<Map<String, dynamic>>?> pullAllMarks() async {
+  Future<List<Map<String, dynamic>>?> pullAllMarks({String? type}) async {
     if (!isConfigured) return null;
     try {
       final base = Uri.parse(_webhookUrl.trim());
+      final params = <String, String>{'action': 'allmarks'};
+      if (type != null && type.isNotEmpty) params['type'] = type;
       final uri = base.replace(queryParameters: {
         ...base.queryParameters,
-        'action': 'allmarks',
+        ...params,
       });
       final response = await _http
           .get(uri, headers: const {'Accept': 'application/json'})
@@ -346,13 +348,15 @@ class SheetsSyncService {
   Future<({
     List<({String name, int count})> teachers,
     int totalProjects,
-  })?> pullTeacherCompletion() async {
+  })?> pullTeacherCompletion({String? type}) async {
     if (!isConfigured) return null;
     try {
       final base = Uri.parse(_webhookUrl.trim());
+      final params = <String, String>{'action': 'teachers'};
+      if (type != null && type.isNotEmpty) params['type'] = type;
       final uri = base.replace(queryParameters: {
         ...base.queryParameters,
-        'action': 'teachers',
+        ...params,
       });
       final response = await _http
           .get(uri, headers: const {'Accept': 'application/json'})

@@ -169,6 +169,7 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
 
   Future<void> _downloadAllMarks() async {
     final service = ref.read(sheetsSyncServiceProvider);
+    final teacherType = ref.read(teacherTypeProvider) ?? '';
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -177,7 +178,9 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
         duration: Duration(seconds: 2),
       ),
     );
-    final marks = await service.pullAllMarks();
+    final marks = await service.pullAllMarks(
+      type: teacherType.isEmpty ? null : teacherType,
+    );
     if (!mounted) return;
     if (marks == null || marks.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -190,8 +193,11 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
     }
     final csv = CsvExportService.buildAllMarksCsv(marks);
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
+    final typePart = teacherType.isEmpty
+        ? 'all'
+        : CsvExportService.safeFilenamePart(teacherType);
     final path = await CsvExportService.saveCsv(
-      filename: 'ucstgo_all_marks_$stamp.csv',
+      filename: 'ucstgo_${typePart}_marks_$stamp.csv',
       csv: csv,
     );
     if (!mounted) return;
@@ -1242,6 +1248,13 @@ class _DownloadButtons extends ConsumerWidget {
   final Future<void> Function() onDownloadMine;
   final Future<void> Function() onDownloadAll;
 
+  /// Pluralize "External Judge" → "External Judges"
+  static String _pluralType(String type, int count) {
+    if (type.isEmpty) return count == 1 ? 'teacher' : 'teachers';
+    if (type.endsWith('s') || type.endsWith('S')) return type;
+    return '${type}s';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final markingAsync = ref.watch(teacherMarkingStateProvider);
@@ -1250,8 +1263,9 @@ class _DownloadButtons extends ConsumerWidget {
 
     final completionAsync = ref.watch(allMarksCompletionProvider);
     final completion = completionAsync.value;
+    final currentType = ref.watch(teacherTypeProvider) ?? '';
 
-    // ── Compute "Download all" state ──
+    // Type-scoped state
     final isChecking = completionAsync.isLoading && completion == null;
     final serverOk = completion?.ok == true;
     final allComplete = completion?.allComplete == true;
@@ -1259,6 +1273,12 @@ class _DownloadButtons extends ConsumerWidget {
     final totalTeachers = teachers.length;
     final completeCount = teachers.where((t) => t.complete).length;
     final remaining = totalTeachers - completeCount;
+    final plural = _pluralType(currentType, totalTeachers);
+
+    // Dynamic label — type scoped
+    final allTitle = currentType.isEmpty
+        ? "Download all teachers' marks"
+        : "Download all $plural' marks";
 
     String allSubtitle;
     IconData allIcon;
@@ -1266,7 +1286,7 @@ class _DownloadButtons extends ConsumerWidget {
     bool allEnabled;
 
     if (isChecking) {
-      allSubtitle = 'Checking teacher progress…';
+      allSubtitle = 'Checking ${plural.isEmpty ? "teachers" : plural}…';
       allIcon = Icons.hourglass_empty_rounded;
       allAccent = null;
       allEnabled = false;
@@ -1276,19 +1296,19 @@ class _DownloadButtons extends ConsumerWidget {
       allAccent = null;
       allEnabled = false;
     } else if (totalTeachers == 0) {
-      allSubtitle = 'No teachers have submitted marks yet';
+      allSubtitle = 'No $plural have submitted marks yet';
       allIcon = Icons.lock_outline_rounded;
       allAccent = null;
       allEnabled = false;
     } else if (allComplete) {
       allSubtitle =
-          'All $totalTeachers ${totalTeachers == 1 ? "teacher" : "teachers"} ready · ${completion?.totalProjects ?? 0} projects';
+          'All $totalTeachers $plural ready · ${completion?.totalProjects ?? 0} projects';
       allIcon = Icons.groups_rounded;
       allAccent = AppColors.emeraldPop;
       allEnabled = true;
     } else {
       allSubtitle =
-          '$completeCount/$totalTeachers complete · waiting for $remaining more';
+          '$completeCount/$totalTeachers $plural complete · waiting for $remaining more';
       allIcon = Icons.lock_outline_rounded;
       allAccent = null;
       allEnabled = false;
@@ -1297,7 +1317,6 @@ class _DownloadButtons extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // ── Download my marks ──
         _DownloadCard(
           icon: Icons.person_rounded,
           title: 'Download my marks',
@@ -1308,10 +1327,9 @@ class _DownloadButtons extends ConsumerWidget {
           onTap: onDownloadMine,
         ),
         const SizedBox(height: 10),
-        // ── Download all teachers' marks (always visible) ──
         _DownloadCard(
           icon: allIcon,
-          title: 'Download all teachers\' marks',
+          title: allTitle,
           subtitle: allSubtitle,
           enabled: allEnabled,
           onTap: onDownloadAll,
