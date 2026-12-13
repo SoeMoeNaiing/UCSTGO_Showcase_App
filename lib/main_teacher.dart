@@ -107,8 +107,17 @@ class _TeacherAppState extends ConsumerState<TeacherApp>
   Widget build(BuildContext context) {
     final teacherName = ref.watch(teacherNameProvider);
 
-    // First launch or after "Change name" → entry screen.
-    if (teacherName == null) {
+    final teacherType = ref.watch(teacherTypeProvider);
+
+    // Require BOTH name AND type to skip login.
+    // Old sessions (pre-type-feature) have name in prefs but no type —
+    // they must re-login once so the type gets saved.
+    final isFullyLoggedIn = teacherName != null &&
+        teacherName.isNotEmpty &&
+        teacherType != null &&
+        teacherType.isNotEmpty;
+
+    if (!isFullyLoggedIn) {
       return MaterialApp(
         title: 'UCSTGO Teacher',
         debugShowCheckedModeBanner: false,

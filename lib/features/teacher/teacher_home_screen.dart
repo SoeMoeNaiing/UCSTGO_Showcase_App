@@ -1295,7 +1295,6 @@ class _DownloadButtons extends ConsumerWidget {
     final completion = completionAsync.value;
     final currentType = ref.watch(teacherTypeProvider) ?? '';
 
-    // Type-scoped state
     final isChecking = completionAsync.isLoading && completion == null;
     final serverOk = completion?.ok == true;
     final allComplete = completion?.allComplete == true;
@@ -1306,9 +1305,12 @@ class _DownloadButtons extends ConsumerWidget {
     final plural = _pluralType(currentType, totalTeachers);
 
     // Dynamic label — type scoped
-    final allTitle = currentType.isEmpty
-        ? "Download all teachers' marks"
-        : "Download all $plural' marks";
+    final String allTitle;
+    if (currentType.isEmpty) {
+      allTitle = "Download all teachers' marks";
+    } else {
+      allTitle = "Download all $plural' marks";
+    }
 
     String allSubtitle;
     IconData allIcon;
@@ -1316,7 +1318,7 @@ class _DownloadButtons extends ConsumerWidget {
     bool allEnabled;
 
     if (isChecking) {
-      allSubtitle = 'Checking ${plural.isEmpty ? "teachers" : plural}…';
+      allSubtitle = 'Checking $plural…';
       allIcon = Icons.hourglass_empty_rounded;
       allAccent = null;
       allEnabled = false;
@@ -1337,8 +1339,7 @@ class _DownloadButtons extends ConsumerWidget {
       allAccent = AppColors.emeraldPop;
       allEnabled = true;
     } else {
-      allSubtitle =
-          '$completeCount/$totalTeachers · $remaining left';
+      allSubtitle = '$completeCount/$totalTeachers · $remaining left';
       allIcon = Icons.lock_outline_rounded;
       allAccent = null;
       allEnabled = false;

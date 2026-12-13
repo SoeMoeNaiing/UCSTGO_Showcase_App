@@ -60,6 +60,8 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
             type: result.type ?? '',
           );
       ref.read(teacherTypeProvider.notifier).set(result.type);
+      // ignore: avoid_print
+      print('DEBUG login success: name=${result.name} type=${result.type}');
     } catch (e) {
       if (mounted) {
         setState(() {
