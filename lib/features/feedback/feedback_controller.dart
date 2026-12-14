@@ -114,7 +114,6 @@ class FeedbackController extends ChangeNotifier {
   try {
     final deviceId = await ref.read(deviceIdServiceProvider).getOrCreateDeviceId();
     final db = ref.read(appDatabaseProvider);
-    final id = _uuid.v4();
 
     // Replace with your exact AppDatabase feedback insert call from lines 20-85:
     await db.insertFeedback(

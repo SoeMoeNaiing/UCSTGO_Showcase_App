@@ -24,6 +24,7 @@ class ProjectRatings extends Table {
 }
 
 /// Approved showcase projects synced from Google Sheets / web uploader catalog.
+@DataClassName('ShowcaseProjectRow')
 class ShowcaseProjects extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get projectId => text().unique()();
@@ -38,4 +39,29 @@ class ShowcaseProjects extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   BoolColumn get approved => boolean().withDefault(const Constant(true))();
   DateTimeColumn get updatedAt => dateTime()();
+}
+/// One teacher's 100-mark evaluation of one project.
+/// Unique per (teacherName, projectId).
+class ProjectMarks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get eventId => text().unique()();
+  TextColumn get teacherName => text()();
+  TextColumn get teacherType => text().withDefault(const Constant(''))();
+  TextColumn get projectId => text()();
+  TextColumn get projectTitle => text()();
+  TextColumn get category => text().withDefault(const Constant(''))();
+  RealColumn get c1 => real().withDefault(const Constant(0.0))();
+  RealColumn get c2 => real().withDefault(const Constant(0.0))();
+  RealColumn get c3 => real().withDefault(const Constant(0.0))();
+  RealColumn get c4 => real().withDefault(const Constant(0.0))();
+  RealColumn get c5 => real().withDefault(const Constant(0.0))();
+  RealColumn get total => real().withDefault(const Constant(0.0))();
+  TextColumn get remarkC1 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC2 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC3 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC4 => text().withDefault(const Constant(''))();
+  TextColumn get remarkC5 => text().withDefault(const Constant(''))();
+  TextColumn get overallRemark => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
 }

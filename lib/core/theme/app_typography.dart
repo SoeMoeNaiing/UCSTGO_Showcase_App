@@ -1,43 +1,57 @@
-import 'package:flutter/material.dart' as material;
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
 import 'app_colors.dart';
 
-/// Typography tokens for large showcase displays and kiosks.
 abstract final class AppTypography {
-  static material.TextTheme get textTheme => material.TextTheme(
-    displayLarge: GoogleFonts.spaceGrotesk(
-      fontSize: 44,
-      fontWeight: material.FontWeight.w800,
-      letterSpacing: -1.0,
-      color: AppColors.inkPrimary,
-    ),
-    headlineMedium: GoogleFonts.spaceGrotesk(
-      fontSize: 28,
-      fontWeight: material.FontWeight.w700,
-      letterSpacing: -0.5,
-      color: AppColors.inkPrimary,
-    ),
-    titleLarge: GoogleFonts.spaceGrotesk(
-      fontSize: 20,
-      fontWeight: material.FontWeight.w700,
-      color: AppColors.inkPrimary,
-    ),
-    bodyLarge: GoogleFonts.spaceGrotesk(
-      fontSize: 16,
-      fontWeight: material.FontWeight.w500,
-      color: AppColors.inkPrimary,
-    ),
-    bodyMedium: GoogleFonts.spaceGrotesk(
-      fontSize: 14,
-      fontWeight: material.FontWeight.w400,
-      color: AppColors.inkSecondary,
-    ),
-    labelLarge: GoogleFonts.jetBrainsMono(
-      fontSize: 13,
-      fontWeight: material.FontWeight.w700,
-      letterSpacing: 1.1,
-      color: AppColors.electricCyan,
-    ),
-  );
+  static TextTheme buildTextTheme() {
+    final base = ThemeData.dark().textTheme;
+    return base.copyWith(
+      displayLarge: GoogleFonts.spaceGrotesk(
+        textStyle: base.displayLarge,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+      headlineMedium: GoogleFonts.spaceGrotesk(
+        textStyle: base.headlineMedium,
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+        letterSpacing: -0.5,
+      ),
+      titleLarge: GoogleFonts.spaceGrotesk(
+        textStyle: base.titleLarge,
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+        letterSpacing: -0.3,
+      ),
+      titleMedium: GoogleFonts.plusJakartaSans(
+        textStyle: base.titleMedium,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+      bodyLarge: GoogleFonts.plusJakartaSans(
+        textStyle: base.bodyLarge,
+        fontSize: 15,
+        height: 1.45,
+        color: AppColors.textPrimary,
+      ),
+      bodyMedium: GoogleFonts.plusJakartaSans(
+        textStyle: base.bodyMedium,
+        fontSize: 14,
+        height: 1.45,
+        color: AppColors.textSecondary,
+      ),
+      labelLarge: GoogleFonts.jetBrainsMono(
+        textStyle: base.labelLarge,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.6,
+        color: AppColors.textPrimary,
+      ),
+    );
+  }
+
+  static final TextTheme textTheme = buildTextTheme();
 }

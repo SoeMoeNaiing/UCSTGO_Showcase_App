@@ -3,21 +3,21 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-/// Displays a maximalist cyber-styled dialog with elastic pop-in and
+/// Displays a clean gallery-styled dialog with elastic pop-in and
 /// crisp pop-out scale + fade transitions.
 Future<T?> showMaximalistPopDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
-  Color borderColor = AppColors.electricCyan,
-  Color shadowColor = AppColors.hyperCoral,
+  Color borderColor = AppColors.borderSubtle,
+  Color shadowColor = AppColors.royalCobalt,
   bool barrierDismissible = true,
 }) {
   return showGeneralDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: 'Dismiss',
-    barrierColor: AppColors.voidBlack.withValues(alpha: 0.82),
-    transitionDuration: const Duration(milliseconds: 320),
+    barrierColor: AppColors.textPrimary.withValues(alpha: 0.36),
+    transitionDuration: const Duration(milliseconds: 280),
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
       return SafeArea(
         child: Center(
@@ -30,14 +30,20 @@ Future<T?> showMaximalistPopDialog<T>({
                 child: Container(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceDark,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(24),
                     border: Border.all(
-                      color: borderColor,
-                      width: AppSpacing.borderThick,
+                      color: borderColor == AppColors.electricCyan
+                          ? AppColors.borderSubtle
+                          : borderColor,
+                      width: 1.2,
                     ),
                     boxShadow: [
-                      BoxShadow(color: shadowColor, offset: const Offset(6, 6)),
+                      BoxShadow(
+                        color: AppColors.textPrimary.withValues(alpha: 0.08),
+                        blurRadius: 24,
+                        offset: const Offset(0, 10),
+                      ),
                     ],
                   ),
                   child: builder(dialogContext),
@@ -56,7 +62,7 @@ Future<T?> showMaximalistPopDialog<T>({
       return FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.82, end: 1.0).animate(curved),
+          scale: Tween<double>(begin: 0.88, end: 1.0).animate(curved),
           child: child,
         ),
       );
