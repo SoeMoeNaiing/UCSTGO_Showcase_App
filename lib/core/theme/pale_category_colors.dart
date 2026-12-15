@@ -18,3 +18,24 @@ Color paleColorForCategory(String category) {
   final idx = category.trim().hashCode.abs() % kPaleCategoryColors.length;
   return kPaleCategoryColors[idx];
 }
+
+/// Blend a sheet-provided accent color with white to make it pale.
+/// 50% white = still recognizably the accent, but soft enough for
+/// backgrounds and borders without overpowering the text.
+Color paleFromAccent(Color accent) => Color.lerp(accent, Colors.white, 0.5)!;
+
+/// Subtle 3-stop gradient from a pale color — same feel as the button
+/// gradient (top-left → bottom-right) but per-category so the card
+/// keeps its own hue. Used for category ranking cards.
+LinearGradient paleGradient(Color pale) {
+  return LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      pale.withValues(alpha: 0.18),
+      pale.withValues(alpha: 0.08),
+      pale.withValues(alpha: 0.03),
+    ],
+    stops: const [0.0, 0.5, 1.0],
+  );
+}

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/gradient_button.dart';
 import '../../core/theme/pale_category_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/widgets/exhibition_stage.dart';
@@ -22,6 +23,7 @@ class ProjectRatingScreen extends ConsumerStatefulWidget {
 }
 
 class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
+  bool _dialogOpen = false;
   String _selectedTrack = 'ALL';
 
   void _selectTrack(String t) {
@@ -30,15 +32,45 @@ class _ProjectRatingScreenState extends ConsumerState<ProjectRatingScreen> {
   }
 
   Future<void> _openMarkingDialog(ShowcaseProject project) async {
-    await showMaximalistPopDialog<void>(
-      context: context,
-      borderColor: project.accent,
-      shadowColor: AppColors.electricCyan,
-      builder: (_) => MarkingDialog(project: project),
-    );
-    if (!mounted) return;
-    ref.invalidate(teacherMarkingStateProvider);
-    ref.invalidate(allMarksSummaryProvider);
+    // Prevent double-dialog when MARK is tapped rapidly.
+    if (_dialogOpen) return;
+    _dialogOpen = true;
+    try {
+      // Verify teacher account still valid before opening the dialog.
+      final teacherName = ref.read(teacherNameProvider);
+      if (teacherName != null && teacherName.isNotEmpty) {
+        try {
+          final service = ref.read(sheetsSyncServiceProvider);
+          if (service.isConfigured) {
+            final status = await service.checkTeacher(teacherName);
+            if (status != null && (!status.exists || !status.active)) {
+              // Account gone — clear local and bounce to login
+              // ignore: avoid_print
+              print('=== account gone before marking — clearing ===');
+              try {
+                await ref.read(appDatabaseProvider).deleteMyMarks(teacherName);
+              } catch (_) {}
+              await ref.read(teacherNameProvider.notifier).clear();
+              await ref.read(teacherTypeProvider.notifier).clear();
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!mounted) return;
+      await showMaximalistPopDialog<void>(
+        context: context,
+        borderColor: project.accent,
+        shadowColor: AppColors.electricCyan,
+        builder: (_) => MarkingDialog(project: project),
+      );
+      if (!mounted) return;
+      ref.invalidate(teacherMarkingStateProvider);
+      ref.invalidate(allMarksSummaryProvider);
+    } finally {
+      _dialogOpen = false;
+    }
   }
 
   void _goHome() => context.go('/');
@@ -220,19 +252,30 @@ class _TrackFilter extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: sel ? AppColors.royalCobalt : AppColors.surface,
+                gradient: sel ? kButtonGradient : null,
+                color: sel ? null : AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: sel
-                      ? AppColors.royalCobalt
+                      ? Colors.transparent
                       : AppColors.borderSubtle,
                 ),
+                boxShadow: sel
+                    ? [
+                        BoxShadow(
+                          color: const Color(0xFF0891B2)
+                              .withValues(alpha: 0.28),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
               ),
               child: Text(
                 t,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: sel ? FontWeight.w800 : FontWeight.w700,
                   letterSpacing: 0.8,
                   color:
                       sel ? Colors.white : AppColors.textSecondary,
@@ -306,11 +349,11 @@ class _MarkingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paleColor = paleColorForCategory(project.track);
+    final paleColor = paleFromAccent(project.accent);
 
     return Container(
       decoration: BoxDecoration(
-        color: paleColor.withValues(alpha: 0.05),
+        gradient: paleGradient(paleColor),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _marked
@@ -338,10 +381,10 @@ class _MarkingCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                      color: paleColor.withValues(alpha: 0.95),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
+                      color: project.accent,
                     ),
                   ),
                 ),
@@ -363,8 +406,8 @@ class _MarkingCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.7,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -379,10 +422,10 @@ class _MarkingCard extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: 17,
               height: 1.25,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.4,
               color: AppColors.textPrimary,
             ),
           ),
@@ -392,9 +435,10 @@ class _MarkingCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
               color: AppColors.textSecondary,
+              letterSpacing: 0.1,
             ),
           ),
           const SizedBox(height: 8),
@@ -404,7 +448,8 @@ class _MarkingCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12,
-              height: 1.4,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
               color: AppColors.textSecondary,
             ),
           ),
@@ -431,6 +476,7 @@ class _MarkingCard extends StatelessWidget {
                   '(${aggregate!.count})',
                   style: const TextStyle(
                     fontSize: 10,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -469,59 +515,45 @@ class _MarkingCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                FilledButton.icon(
+                GradientButtonIcon(
                   onPressed: onTap,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.royalCobalt,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
+                  padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 9),
-                    minimumSize: const Size(0, 36),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
+                  borderRadius: 10,
+                  minHeight: 36,
                   icon: const Icon(
-                    Icons.playlist_add_check_rounded,
-                    size: 14,
-                  ),
+                                    Icons.playlist_add_check_rounded,
+                                    size: 14,
+                                  ),
                   label: const Text(
-                    'UPDATE',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
+                                    'UPDATE',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.0,
+                                    ),
+                                  ),
                 ),
               ]
               else
-                FilledButton.icon(
+                GradientButtonIcon(
                   onPressed: onTap,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.royalCobalt,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
+                  padding: const EdgeInsets.symmetric(
                         horizontal: 16, vertical: 9),
-                    minimumSize: const Size(0, 36),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
+                  borderRadius: 10,
+                  minHeight: 36,
                   icon: const Icon(
-                    Icons.playlist_add_check_rounded,
-                    size: 14,
-                  ),
+                                    Icons.playlist_add_check_rounded,
+                                    size: 14,
+                                  ),
                   label: const Text(
-                    'MARK',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.0,
-                    ),
-                  ),
+                                    'MARK',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.0,
+                                    ),
+                                  ),
                 ),
             ],
           ),

@@ -553,8 +553,15 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  Future<Map<String, ({double avg, int count})>> getMarksSummary() async {
-    final rows = await select(projectMarks).get();
+  Future<Map<String, ({double avg, int count})>> getMarksSummary({
+    String? teacherType,
+  }) async {
+    final query = select(projectMarks);
+    if (teacherType != null && teacherType.isNotEmpty) {
+      // Cascade operator: `..where` mutates in place, returns the query
+      query.where((t) => t.teacherType.equals(teacherType));
+    }
+    final rows = await query.get();
     final grouped = <String, List<double>>{};
     for (final r in rows) {
       (grouped[r.projectId] ??= <double>[]).add(r.total);
@@ -568,6 +575,16 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteMyMarks(String teacherName) async {
     return await (delete(projectMarks)
           ..where((t) => t.teacherName.equals(teacherName)))
+        .go();
+  }
+
+  /// Delete only marks that are already synced to the sheet.
+  /// Safe for logout — the sheet holds the source of truth.
+  /// Unsynced marks are preserved for retry on next login.
+  Future<int> deleteMySyncedMarks(String teacherName) async {
+    return await (delete(projectMarks)
+          ..where((t) =>
+              t.teacherName.equals(teacherName) & t.synced.equals(true)))
         .go();
   }
 

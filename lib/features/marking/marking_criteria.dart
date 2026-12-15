@@ -10,7 +10,7 @@ class MarkingCriterion {
 }
 
 const List<MarkingCriterion> kMarkingCriteria = [
-  MarkingCriterion(key: 'c1', label: 'Interface Design', max: 10),
+  MarkingCriterion(key: 'c1', label: 'Interface/Structure Design', max: 10),
   MarkingCriterion(key: 'c2', label: 'Reasonable Function', max: 10),
   MarkingCriterion(key: 'c3', label: 'Properly Working (no errors)', max: 10),
   MarkingCriterion(key: 'c4', label: 'Usability', max: 10),

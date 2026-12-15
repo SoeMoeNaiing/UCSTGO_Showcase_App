@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/gradient_button.dart';
 import 'marking_criteria.dart';
 
 const double _kHighMarkThreshold = 9.0;
@@ -156,16 +157,14 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
             onPressed: () => Navigator.of(ctx).pop(false),
             child: const Text('CANCEL'),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.royalCobalt,
-              foregroundColor: Colors.white,
-            ),
+          GradientButton(
             onPressed: () => Navigator.of(ctx).pop(true),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            borderRadius: 12,
             child: Text(
-              _isUpdate ? 'UPDATE' : 'CONFIRM',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
+                        _isUpdate ? 'UPDATE' : 'CONFIRM',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
           ),
         ],
       ),
@@ -466,26 +465,21 @@ class _MarkingDialogState extends ConsumerState<MarkingDialog> {
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
+                  child: GradientButton(
                     onPressed: _submitting ? null : _submit,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.royalCobalt,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 50),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    borderRadius: 12,
+                    minHeight: 50,
                     child: Text(
-                      _submitting
-                          ? 'SAVING…'
-                          : (_isUpdate ? 'UPDATE MARKS' : 'SAVE MARKS'),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
+                                        _submitting
+                                            ? 'SAVING…'
+                                            : (_isUpdate ? 'UPDATE MARKS' : 'SAVE MARKS'),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.2,
+                                        ),
+                                      ),
                   ),
                 ),
               ],

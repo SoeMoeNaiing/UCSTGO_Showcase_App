@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/showcase_providers.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/gradient_button.dart';
 import '../../core/widgets/exhibition_stage.dart';
 
 
@@ -261,24 +262,19 @@ class _TeacherEntryScreenState extends ConsumerState<TeacherEntryScreen> {
                           ),
                         ],
                         const SizedBox(height: 20),
-                        FilledButton(
+                        GradientButton(
                           onPressed: _busy ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.royalCobalt,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size(0, 52),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          borderRadius: 12,
+                          minHeight: 52,
                           child: Text(
-                            _busy ? 'SIGNING IN…' : 'SIGN IN',
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
+                                                    _busy ? 'SIGNING IN…' : 'SIGN IN',
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w800,
+                                                      letterSpacing: 1.2,
+                                                    ),
+                                                  ),
                         ),
                       ],
                     ),

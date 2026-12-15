@@ -427,11 +427,17 @@ final allMarksSummaryProvider =
 const _kMarksCacheKey = 'remote_marks_summary_v1';
 
 class MarksRankingsCache {
-  MarksRankingsCache(this._prefs);
+  MarksRankingsCache(this._prefs, this._type);
   final SharedPreferences _prefs;
+  final String _type;
+
+  // Cache namespace per teacher type — prevents stale data when switching
+  // between Teacher and External Judge accounts on the same device.
+  String get _key =>
+      'remote_marks_summary_v2_${_type.isEmpty ? 'default' : _type}';
 
   Map<String, ({double avg, int count})> read() {
-    final raw = _prefs.getString(_kMarksCacheKey);
+    final raw = _prefs.getString(_key);
     if (raw == null) return const {};
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -448,22 +454,31 @@ class MarksRankingsCache {
     final m = data.map(
       (k, v) => MapEntry(k, {'avg': v.avg, 'count': v.count}),
     );
-    await _prefs.setString(_kMarksCacheKey, jsonEncode(m));
+    await _prefs.setString(_key, jsonEncode(m));
   }
 }
 
 final marksRankingsCacheProvider = Provider<MarksRankingsCache>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
-  return MarksRankingsCache(prefs);
+  final type = ref.watch(teacherTypeProvider) ?? '';
+  return MarksRankingsCache(prefs, type);
 });
 
-/// Pulls aggregate marks rankings from the sheet, falls back to cache.
-/// Invalidate to force a fresh pull.
+/// Pulls aggregate marks rankings from the sheet (type-scoped), falls back
+/// to per-type cache. Rebuilds when teacher type changes.
 final remoteMarksSummaryProvider = FutureProvider<
     Map<String, ({double avg, int count})>>((ref) async {
   final cache = ref.watch(marksRankingsCacheProvider);
   final sync = ref.watch(sheetsSyncServiceProvider);
-  final fresh = await sync.pullMarksRankings();
+  final type = ref.watch(teacherTypeProvider) ?? '';
+  // ignore: avoid_print
+  print('DEBUG pullMarksRankings: type="${type}"');
+  final fresh = await sync.pullMarksRankings(
+    type: type.isEmpty ? null : type,
+  );
+  // ignore: avoid_print
+  print('DEBUG pullMarksRankings result: ${fresh?.length ?? 0} entries, '
+      'sample=${fresh?.entries.take(3).map((e) => "${e.key}=${e.value.avg.toStringAsFixed(1)}").toList()}');
   if (fresh != null) {
     await cache.write(fresh);
     return fresh;

@@ -40,12 +40,14 @@ class TeacherHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<TeacherHomeScreen> createState() => _TeacherHomeScreenState();
 }
 
-class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
+class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen>
+    with WidgetsBindingObserver {
   Timer? _refreshTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     // Capture the ProviderContainer — survives widget disposal,
     // unlike `ref` which throws after deactivation.
@@ -81,16 +83,25 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
       }
     });
 
+      // Check that this teacher is still registered in the sheet
+      if (mounted) {
+        _checkTeacherStillExists();
+      }
+
     // Auto-refresh every 30s while home is visible.
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted) return;
       try {
         ref.read(rankingsProvider.notifier).refresh();
       } catch (_) {}
+      // Also check teacher is still valid every 30s
+      _checkTeacherStillExists();
     });
   }
 
   Future<void> _forceSync() async {
+    // Verify teacher still exists before this action
+    if (!await _checkTeacherStillExists()) return;
     final service = ref.read(sheetsSyncServiceProvider);
     if (!service.isConfigured) {
       if (!mounted) return;
@@ -130,7 +141,57 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
     ref.invalidate(allMarksSummaryProvider);
   }
 
+  /// Verify the current teacher still exists and is active.
+  /// Returns `true` if valid (or check skipped due to network error),
+  /// `false` if the account was deleted/deactivated — in which case local
+  /// storage is cleared and the app returns to the login screen.
+  Future<bool> _checkTeacherStillExists() async {
+    final teacherName = ref.read(teacherNameProvider);
+    if (teacherName == null || teacherName.isEmpty) return true;
+
+    final service = ref.read(sheetsSyncServiceProvider);
+    if (!service.isConfigured) return true;
+
+    try {
+      final status = await service.checkTeacher(teacherName);
+      // Network error — skip (don't wipe on transient failures)
+      if (status == null) return true;
+
+      // Teacher still exists and active → all good
+      if (status.exists && status.active) return true;
+
+      // Teacher deleted or deactivated — clear local storage
+      // ignore: avoid_print
+      print('=== teacher "$teacherName" no longer valid — clearing local ===');
+
+      // Delete this teacher's marks from local DB
+      final db = ref.read(appDatabaseProvider);
+      try {
+        await db.deleteMyMarks(teacherName);
+      } catch (_) {}
+
+      // Also clear any cached rankings that might be stale
+      try {
+        await ref.read(marksRankingsCacheProvider).write(const {});
+      } catch (_) {}
+
+      // Clear identity → main_teacher gate shows login screen
+      await ref.read(teacherNameProvider.notifier).clear();
+      await ref.read(teacherTypeProvider.notifier).clear();
+      // Same invalidation as logout for consistency
+      ref.invalidate(teacherMarkingStateProvider);
+      ref.invalidate(allMarksSummaryProvider);
+      ref.invalidate(remoteMarksSummaryProvider);
+      ref.invalidate(allMarksCompletionProvider);
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
   Future<void> _downloadMyMarks() async {
+    // Verify teacher still exists before this action
+    if (!await _checkTeacherStillExists()) return;
     final teacherName = ref.read(teacherNameProvider);
     if (teacherName == null) return;
     final db = ref.read(appDatabaseProvider);
@@ -177,6 +238,8 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
   }
 
   Future<void> _downloadAllMarks() async {
+    // Verify teacher still exists before this action
+    if (!await _checkTeacherStillExists()) return;
     final service = ref.read(sheetsSyncServiceProvider);
     final teacherType = ref.read(teacherTypeProvider) ?? '';
     if (!mounted) return;
@@ -232,7 +295,17 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed && mounted) {
+      // App returned to foreground — immediately verify teacher still valid
+      _checkTeacherStillExists();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
     super.dispose();
   }
@@ -244,6 +317,10 @@ class _TeacherHomeScreenState extends ConsumerState<TeacherHomeScreen> {
 
     final summary = statsAsync.value?.summary ??
         const <String, ({double avg, int count})>{};
+
+    // ignore: avoid_print
+    print('DEBUG home summary: type=${ref.read(teacherTypeProvider)} '
+        'count=${summary.length} entries=${summary.entries.take(3).map((e) => "${e.key}=${e.value.avg.toStringAsFixed(1)}(${e.value.count})").toList()}');
     final ratedIds = statsAsync.value?.marked ?? const <String>{};
 
     final total = projects.length;
@@ -806,12 +883,21 @@ class _CategoryRankingCard extends StatelessWidget {
     final topThree = ranked.take(3).toList();
     final totalInTrack = ranked.length + unranked.length;
     final hasRanked = ranked.isNotEmpty;
-    final paleColor = paleColorForCategory(track);
+    // Pale color from the top-ranked project's accentHex — falls back to
+    // first unranked, then hash-based (only for empty categories)
+    final Color paleColor;
+    if (ranked.isNotEmpty) {
+      paleColor = paleFromAccent(ranked.first.accent);
+    } else if (unranked.isNotEmpty) {
+      paleColor = paleFromAccent(unranked.first.accent);
+    } else {
+      paleColor = paleColorForCategory(track);
+    }
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: paleColor.withValues(alpha: 0.05),
+        gradient: paleGradient(paleColor),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: paleColor.withValues(alpha: 0.35),
@@ -819,9 +905,9 @@ class _CategoryRankingCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: paleColor.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: paleColor.withValues(alpha: 0.08),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -843,10 +929,10 @@ class _CategoryRankingCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondary,
-                    letterSpacing: 1.2,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                    letterSpacing: 1.0,
                   ),
                 ),
               ),
@@ -944,14 +1030,14 @@ class _RankRow extends StatelessWidget {
   final ShowcaseProject project;
   final ({double avg, int count}) stat;
 
-  Color get _paleColor => paleColorForCategory(project.track);
+  Color get _paleColor => paleFromAccent(project.accent);
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: _paleColor.withValues(alpha: 0.10),
+        color: _paleColor.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: _paleColor.withValues(alpha: 0.30),
@@ -1067,7 +1153,12 @@ class _CategoryRankingSheet extends StatelessWidget {
                 Icon(
                   Icons.leaderboard_rounded,
                   size: 20,
-                  color: paleColorForCategory(track).withValues(alpha: 0.9),
+                  color: (ranked.isNotEmpty
+                          ? paleFromAccent(ranked.first.accent)
+                          : unranked.isNotEmpty
+                              ? paleFromAccent(unranked.first.accent)
+                              : paleColorForCategory(track))
+                      .withValues(alpha: 0.9),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1138,7 +1229,7 @@ class _ModalRow extends StatelessWidget {
   final ShowcaseProject project;
   final ({double avg, int count})? stat;
 
-  Color get _paleColor => paleColorForCategory(project.track);
+  Color get _paleColor => paleFromAccent(project.accent);
 
   @override
   Widget build(BuildContext context) {

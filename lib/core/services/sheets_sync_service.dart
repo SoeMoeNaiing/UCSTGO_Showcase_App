@@ -384,13 +384,17 @@ class SheetsSyncService {
 
   /// Pull aggregate marks rankings from the sheet (all teachers).
   /// Returns null on network/config failure.
-  Future<Map<String, ({double avg, int count})>?> pullMarksRankings() async {
+  Future<Map<String, ({double avg, int count})>?> pullMarksRankings({
+    String? type,
+  }) async {
     if (!isConfigured) return null;
     try {
       final base = Uri.parse(_webhookUrl.trim());
+      final params = <String, String>{'action': 'marksrankings'};
+      if (type != null && type.isNotEmpty) params['type'] = type;
       final uri = base.replace(queryParameters: {
         ...base.queryParameters,
-        'action': 'marksrankings',
+        ...params,
       });
       final response = await _http
           .get(uri, headers: const {'Accept': 'application/json'})
@@ -574,6 +578,36 @@ class SheetsSyncService {
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Validate a single teacher — is [name] still in the Teachers sheet?
+  /// Returns null on network/config failure (skip deletion check).
+  Future<({bool exists, bool active, String type})?> checkTeacher(
+      String name) async {
+    if (!isConfigured) return null;
+    try {
+      final base = Uri.parse(_webhookUrl.trim());
+      final uri = base.replace(queryParameters: {
+        ...base.queryParameters,
+        'action': 'checkteacher',
+        'name': name,
+      });
+      final response = await _http
+          .get(uri, headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
+        return null;
+      }
+      return (
+        exists: decoded['exists'] == true,
+        active: decoded['active'] == true,
+        type: (decoded['type'] ?? '').toString(),
+      );
     } catch (_) {
       return null;
     }
